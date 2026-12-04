@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { prisma } from "@/lib/db/prisma";
 import { requireUserPage } from "@/lib/auth/session";
-import { computeLevelFromXp } from "@/lib/utils";
+import { computeLevelFromXp, formatLabel } from "@/lib/utils";
 import { OnboardingCard } from "@/components/layout/OnboardingCard";
 import { DailyChallengeBanner } from "@/components/quiz/DailyChallengeBanner";
 import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle, StatCard } from "@/components/ui/primitives";
@@ -175,7 +175,7 @@ export default async function UserDashboardPage() {
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
               <CardTitle>Recent Quiz &amp; Exam Attempts</CardTitle>
-              <CardDescription>Your latest completed assessments persisted in PostgreSQL.</CardDescription>
+              <CardDescription>Your latest completed quizzes and published examinations.</CardDescription>
             </div>
             <Link href="/user/history" className="text-xs font-medium text-primary hover:underline">
               Full history &rarr;
@@ -202,7 +202,7 @@ export default async function UserDashboardPage() {
                         {a.title}
                       </Link>
                       <p className="text-xs text-muted-foreground">
-                        {a.mode} · {a.correctCount}/{a.totalQuestions} correct
+                        {formatLabel(a.mode)} · {a.correctCount}/{a.totalQuestions} correct
                       </p>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
@@ -237,7 +237,7 @@ export default async function UserDashboardPage() {
                   <div key={ex.id} className="rounded-md border border-border p-3">
                     <div className="flex items-center justify-between gap-2">
                       <p className="font-medium">{ex.title}</p>
-                      <Badge>{ex.status}</Badge>
+                      <Badge>{formatLabel(ex.status)}</Badge>
                     </div>
                     <p className="mt-1 text-xs text-muted-foreground">
                       {ex.subject} · {Math.round(ex.durationSec / 60)} min

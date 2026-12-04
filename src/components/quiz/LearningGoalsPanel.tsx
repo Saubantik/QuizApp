@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Target, CheckCircle2 } from "lucide-react";
+import { formatLabel } from "@/lib/utils";
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, Select } from "@/components/ui/primitives";
 
 interface GoalRow {
@@ -109,7 +110,7 @@ export function LearningGoalsPanel() {
                     {g.title}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {g.period} target: {g.targetValue}
+                    {formatLabel(g.period)} target: {g.targetValue}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">

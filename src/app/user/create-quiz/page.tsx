@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { formatLabel } from "@/lib/utils";
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, Label, Select, Textarea } from "@/components/ui/primitives";
 
 interface MyQuiz {
@@ -121,7 +122,7 @@ export default function CreateCommunityQuizPage() {
                 <Label>Difficulty</Label>
                 <Select value={form.difficulty} onChange={(e) => setForm({ ...form, difficulty: e.target.value })}>
                   {["BEGINNER", "EASY", "MEDIUM", "HARD", "EXPERT"].map((d) => (
-                    <option key={d} value={d}>{d}</option>
+                    <option key={d} value={d}>{formatLabel(d)}</option>
                   ))}
                 </Select>
               </div>
@@ -153,14 +154,14 @@ export default function CreateCommunityQuizPage() {
                 <div>
                   <p className="font-medium">{q.title}</p>
                   <p className="text-xs text-muted-foreground">
-                    {q.category?.name ?? "Mixed"} · {q.questionCount} questions · {q.difficulty}
+                    {q.category?.name ?? "Mixed"} · {q.questionCount} questions{q.difficulty ? ` · ${formatLabel(q.difficulty)}` : ""}
                   </p>
                 </div>
                 <div className="flex gap-1.5">
                   <Badge variant={q.moderationStatus === "APPROVED" ? "success" : q.moderationStatus === "REJECTED" ? "destructive" : "warning"}>
-                    {q.moderationStatus}
+                    {formatLabel(q.moderationStatus)}
                   </Badge>
-                  <Badge variant="outline">{q.publicationStatus}</Badge>
+                  <Badge variant="outline">{formatLabel(q.publicationStatus)}</Badge>
                 </div>
               </div>
             ))

@@ -24,6 +24,8 @@ import {
   X,
   GraduationCap,
   Bell,
+  PenSquare,
+  Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
@@ -43,14 +45,14 @@ const USER_NAV = [
   { href: "/user/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/user/quizzes", label: "Explore Quizzes", icon: Compass },
   { href: "/user/custom-quiz", label: "Custom Quiz", icon: SlidersHorizontal },
-  { href: "/user/create-quiz", label: "Community Quiz", icon: FileSpreadsheet },
+  { href: "/user/create-quiz", label: "Community Quiz", icon: PenSquare },
   { href: "/user/examinations", label: "Examinations", icon: ClipboardCheck },
   { href: "/user/classrooms", label: "Classrooms", icon: School },
   { href: "/user/assignments", label: "Assignments", icon: FileSpreadsheet },
   { href: "/user/history", label: "Score History", icon: History },
   { href: "/user/analytics", label: "Analytics", icon: BarChart3 },
   { href: "/user/leaderboard", label: "Leaderboard", icon: Trophy },
-  { href: "/user/multiplayer", label: "Multiplayer", icon: Compass },
+  { href: "/user/multiplayer", label: "Multiplayer", icon: Users },
   { href: "/user/assistant", label: "Quiz Assistant", icon: MessageSquareText },
   { href: "/user/revision", label: "Revision & Flashcards", icon: BookMarked },
   { href: "/user/study-planner", label: "Study Planner", icon: CalendarDays },

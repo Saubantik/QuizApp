@@ -39,7 +39,7 @@ export default async function AdminSystemPage() {
         <StatCard
           label="Application Uptime"
           value={`${Math.floor(process.uptime())}s`}
-          subtext="Node.js v20 runtime"
+          subtext={`Node.js ${process.version} runtime`}
         />
         <StatCard label="Active Sessions" value={sessionCount} />
         <StatCard label="In-Progress Attempts" value={activeAttemptCount} />

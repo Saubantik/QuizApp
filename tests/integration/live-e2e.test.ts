@@ -159,7 +159,7 @@ describe("Live Full-Stack E2E Integration & Security Verification", () => {
     });
     expect(chatRes.status).toBe(200);
     const chatJson = await chatRes.json();
-    expect(chatJson.data.assistantMessage.content).toContain("Custom CLASSIC Quiz");
+    expect(chatJson.data.assistantMessage.content).toContain("Custom Classic Quiz");
 
     // 12. Personal Data Export succeeds without leaking passwordHash
     const expRes = await fetch(`${BASE}/api/user/export`, {

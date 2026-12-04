@@ -114,7 +114,7 @@ export function AdminShell({
           <div className="mb-2 rounded-md bg-muted/60 px-3 py-2">
             <p className="truncate text-sm font-medium">{admin.fullName}</p>
             <p className="truncate text-xs text-muted-foreground">
-              ADMIN · {admin.email}
+              Administrator · {admin.email}
             </p>
           </div>
           <button

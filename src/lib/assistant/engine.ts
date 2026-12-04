@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db/prisma";
 import { AttemptStatus } from "@prisma/client";
+import { formatLabel } from "@/lib/utils";
 
 export interface AssistantAction {
   label: string;
@@ -194,7 +195,7 @@ export async function generateAssistantResponse(
         };
       }
       const lines = exams
-        .map((e) => `• ${e.title} (${e.subject}) — ${e.status} (${e.scheduledStart.toUTCString()})`)
+        .map((e) => `• ${e.title} (${e.subject}) — ${formatLabel(e.status)} (${e.scheduledStart.toUTCString()})`)
         .join("\n");
       return {
         content: `Here are your upcoming/active examinations:\n${lines}`,

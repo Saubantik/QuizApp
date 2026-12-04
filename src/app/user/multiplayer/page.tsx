@@ -102,12 +102,12 @@ export default function UserMultiplayerPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Real-Time Multiplayer</h1>
           <p className="text-sm text-muted-foreground">
-            Create or join an authenticated live quiz room powered by Socket.IO.
+            Create or join a live quiz room and compete with other learners in real time.
           </p>
         </div>
         <Badge variant={connected ? "success" : "warning"}>
           <Radio className="mr-1 h-3 w-3" />
-          {connected ? "Realtime Connected" : "Realtime Offline (Run npm run realtime:dev)"}
+          {connected ? "Live Server Connected" : "Live Server Offline"}
         </Badge>
       </div>
 

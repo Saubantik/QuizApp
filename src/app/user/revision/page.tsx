@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { RotateCw } from "lucide-react";
+import { formatAnswerValue, formatLabel } from "@/lib/utils";
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/primitives";
 
 interface FlashcardItem {
@@ -10,6 +11,7 @@ interface FlashcardItem {
   category: string;
   difficulty: string;
   questionText: string;
+  options?: Array<{ id: string; text: string }> | null;
   correctAnswer: unknown;
   explanation: string | null;
   intervalDays: number;
@@ -60,7 +62,7 @@ export default function UserRevisionPage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Revision &amp; Spaced Repetition</h1>
         <p className="text-sm text-muted-foreground">
-          Interactive flashcards scheduled with an SM-2 spaced-repetition algorithm persisted in PostgreSQL.
+          Smart flashcards scheduled with spaced repetition to strengthen long-term recall.
         </p>
       </div>
 
@@ -76,7 +78,7 @@ export default function UserRevisionPage() {
             <div className="flex items-center justify-between">
               <div className="flex gap-2">
                 <Badge>{card.category}</Badge>
-                <Badge variant="outline">{card.difficulty}</Badge>
+                <Badge variant="outline">{formatLabel(card.difficulty)}</Badge>
               </div>
               <span className="text-xs text-muted-foreground">
                 Card {index + 1} of {cards.length}
@@ -94,7 +96,7 @@ export default function UserRevisionPage() {
               <div className="space-y-4">
                 <div className="rounded-lg border border-success/30 bg-success/10 p-4 text-sm">
                   <p className="font-semibold text-success">
-                    Answer: {JSON.stringify(card.correctAnswer)}
+                    Answer: {formatAnswerValue(card.correctAnswer, card.options)}
                   </p>
                   {card.explanation ? (
                     <p className="mt-2 text-xs text-foreground">{card.explanation}</p>

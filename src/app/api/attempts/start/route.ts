@@ -12,6 +12,7 @@ import { prisma } from "@/lib/db/prisma";
 import { requireApiUser } from "@/lib/auth/session";
 import { customQuizStartSchema } from "@/lib/validation/schemas";
 import { secureShuffle } from "@/lib/quiz-engine/selection";
+import { formatLabel } from "@/lib/utils";
 import { apiError, apiSuccess, AppError, createRequestId } from "@/lib/api-response";
 
 interface RawOption {
@@ -351,7 +352,7 @@ export async function POST(req: NextRequest) {
     const attempt = await prisma.attempt.create({
       data: {
         userId: user.id,
-        title: `Custom ${parsed.mode.replace("_", " ")} Quiz (${chosen.length} Qs)`,
+        title: `Custom ${formatLabel(parsed.mode)} Quiz (${chosen.length} ${chosen.length === 1 ? "Question" : "Questions"})`,
         mode: parsed.mode,
         status: AttemptStatus.IN_PROGRESS,
         startedAt: now,

@@ -14,7 +14,7 @@ import {
   Tooltip,
   CartesianGrid,
 } from "recharts";
-import { formatDuration } from "@/lib/utils";
+import { formatDuration, formatLabel, formatAnswerValue } from "@/lib/utils";
 import { MathText } from "@/components/quiz/MathText";
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, StatCard } from "@/components/ui/primitives";
 
@@ -25,6 +25,7 @@ interface ResultQuestion {
   categoryName?: string;
   difficulty?: string;
   questionText: string;
+  options?: Array<{ id: string; text: string }> | null;
   codeSnippet?: string | null;
   mathNotation?: string | null;
   selectedAnswer: unknown;
@@ -138,7 +139,7 @@ export default function AttemptResultsPage() {
           <div className="flex items-center gap-2">
             <h1 className="text-2xl font-bold tracking-tight">{attempt.title}</h1>
             <Badge variant={attempt.passed ? "success" : "destructive"}>
-              {attempt.passed ? "PASSED" : "NEEDS REVIEW"} · Grade {attempt.grade}
+              {attempt.passed ? "Passed" : "Needs Review"} · Grade {attempt.grade}
             </Badge>
           </div>
           <p className="text-sm text-muted-foreground">
@@ -215,7 +216,7 @@ export default function AttemptResultsPage() {
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     <span>Q{q.orderIndex + 1}</span>
                     {q.categoryName ? <Badge variant="secondary">{q.categoryName}</Badge> : null}
-                    {q.difficulty ? <Badge variant="outline">{q.difficulty}</Badge> : null}
+                    {q.difficulty ? <Badge variant="outline">{formatLabel(q.difficulty)}</Badge> : null}
                   </div>
                   <CardTitle className="text-base">{q.questionText}</CardTitle>
                 </div>
@@ -242,15 +243,13 @@ export default function AttemptResultsPage() {
                 <p>
                   <span className="text-muted-foreground">Your Answer: </span>
                   <span className="font-medium">
-                    {q.selectedAnswer === null || q.selectedAnswer === undefined
-                      ? "Unanswered"
-                      : JSON.stringify(q.selectedAnswer)}
+                    {formatAnswerValue(q.selectedAnswer, q.options)}
                   </span>
                 </p>
                 <p>
                   <span className="text-muted-foreground">Correct Answer: </span>
                   <span className="font-medium text-success">
-                    {JSON.stringify(q.correctAnswer)}
+                    {formatAnswerValue(q.correctAnswer, q.options)}
                   </span>
                 </p>
                 {q.explanation ? (

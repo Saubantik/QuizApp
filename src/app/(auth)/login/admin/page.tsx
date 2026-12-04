@@ -134,7 +134,7 @@ export default function AdminLoginPage() {
 
             <div className="mt-5 space-y-2 border-t border-border pt-4 text-center text-xs text-muted-foreground">
               <p>
-                Provision administrators securely using <code>npm run admin:create</code>.
+                Administrator accounts are provisioned exclusively by authorized system administrators.
               </p>
               <p>
                 <Link href="/login/user" className="font-medium text-primary hover:underline">

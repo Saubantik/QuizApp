@@ -114,7 +114,7 @@ export async function POST(req: NextRequest) {
 
     if (portal === "user" && user.role === Role.ADMIN) {
       throw new AppError(
-        "Administrator accounts must sign in through the dedicated Administrator Portal (/login/admin).",
+        "Administrator accounts must sign in through the dedicated Administrator Portal.",
         403,
         "USE_ADMIN_PORTAL"
       );

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { formatLabel } from "@/lib/utils";
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, Label, Textarea } from "@/components/ui/primitives";
 
 interface ExamRow {
@@ -187,7 +188,7 @@ export default function AdminExaminationsPage() {
                     />
                     <span className="font-mono text-muted-foreground">{q.code}</span>
                     <span className="flex-1">{q.questionText}</span>
-                    <Badge variant="outline">{q.questionType}</Badge>
+                    <Badge variant="outline">{formatLabel(q.questionType)}</Badge>
                   </label>
                 ))}
               </div>
@@ -225,7 +226,7 @@ export default function AdminExaminationsPage() {
                     </td>
                     <td className="py-2.5 pr-4">
                       <Badge variant={ex.status === "RESULTS_PUBLISHED" ? "success" : "default"}>
-                        {ex.status}
+                        {formatLabel(ex.status)}
                       </Badge>
                     </td>
                     <td className="py-2.5 pr-4">{ex._count.questions}</td>

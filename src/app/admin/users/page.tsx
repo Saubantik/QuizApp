@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { toast } from "sonner";
+import { formatLabel } from "@/lib/utils";
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Input, Select } from "@/components/ui/primitives";
 
 interface UserRow {
@@ -86,8 +87,8 @@ export default function AdminUsersPage() {
               className="w-36"
             >
               <option value="">All Roles</option>
-              <option value="USER">USER</option>
-              <option value="ADMIN">ADMIN</option>
+              <option value="USER">Learner</option>
+              <option value="ADMIN">Administrator</option>
             </Select>
           </div>
         </CardHeader>
@@ -117,7 +118,7 @@ export default function AdminUsersPage() {
                       </td>
                       <td className="py-3 pr-4">
                         <Badge variant={u.role === "ADMIN" ? "default" : "secondary"}>
-                          {u.role}
+                          {u.role === "ADMIN" ? "Administrator" : "Learner"}
                         </Badge>
                       </td>
                       <td className="py-3 pr-4">
@@ -130,7 +131,7 @@ export default function AdminUsersPage() {
                                 : "outline"
                           }
                         >
-                          {u.status}
+                          {formatLabel(u.status)}
                         </Badge>
                       </td>
                       <td className="py-3 pr-4 text-xs text-muted-foreground">

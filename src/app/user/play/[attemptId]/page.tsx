@@ -4,7 +4,7 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Clock, Flag, CheckCircle2, HelpCircle, ChevronLeft, ChevronRight, Send } from "lucide-react";
-import { formatDuration, cn } from "@/lib/utils";
+import { formatDuration, formatLabel, cn } from "@/lib/utils";
 import { MathText } from "@/components/quiz/MathText";
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Input, Textarea } from "@/components/ui/primitives";
 
@@ -265,7 +265,7 @@ export default function QuizPlayPage() {
               <div className="flex flex-wrap gap-1.5">
                 {currentQ.sectionName ? <Badge>{currentQ.sectionName}</Badge> : null}
                 {currentQ.categoryName ? <Badge variant="secondary">{currentQ.categoryName}</Badge> : null}
-                {currentQ.difficulty ? <Badge variant="outline">{currentQ.difficulty}</Badge> : null}
+                {currentQ.difficulty ? <Badge variant="outline">{formatLabel(currentQ.difficulty)}</Badge> : null}
                 <Badge variant="outline">{currentQ.maxMarks} mark{currentQ.maxMarks === 1 ? "" : "s"}</Badge>
               </div>
               <CardTitle className="pt-2 text-lg leading-relaxed">
@@ -459,6 +459,7 @@ export default function QuizPlayPage() {
                     onClick={() => {
                       setCurrentIndex(idx);
                       setShowHint(false);
+                      setPracticeFeedback(null);
                     }}
                     className={cn(
                       "relative flex h-9 items-center justify-center rounded-md border text-xs font-medium",

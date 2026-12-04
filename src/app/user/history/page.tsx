@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Download } from "lucide-react";
-import { formatDuration } from "@/lib/utils";
+import { formatDuration, formatLabel } from "@/lib/utils";
 import { Badge, Card, CardContent, CardHeader, CardTitle, Input, Select } from "@/components/ui/primitives";
 
 interface HistoryRow {
@@ -45,7 +45,7 @@ export default function UserHistoryPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Score History</h1>
           <p className="text-sm text-muted-foreground">
-            Database-persisted record of your completed quizzes and published examinations.
+            Complete record of your completed quizzes and published examinations.
           </p>
         </div>
         <a
@@ -72,9 +72,9 @@ export default function UserHistoryPage() {
               className="w-40"
             >
               <option value="">All Modes</option>
-              {["CLASSIC", "PRACTICE", "EXAMINATION", "SPEED", "SURVIVAL", "ADAPTIVE", "REVIEW_MISTAKES"].map(
+              {["CLASSIC", "PRACTICE", "EXAMINATION", "SPEED", "SURVIVAL", "ADAPTIVE", "DAILY_CHALLENGE", "REVIEW_MISTAKES"].map(
                 (m) => (
-                  <option key={m} value={m}>{m}</option>
+                  <option key={m} value={m}>{formatLabel(m)}</option>
                 )
               )}
             </Select>
@@ -103,7 +103,7 @@ export default function UserHistoryPage() {
                   {filtered.map((a) => (
                     <tr key={a.id}>
                       <td className="py-2.5 pr-4 font-medium">{a.title}</td>
-                      <td className="py-2.5 pr-4"><Badge variant="outline">{a.mode}</Badge></td>
+                      <td className="py-2.5 pr-4"><Badge variant="outline">{formatLabel(a.mode)}</Badge></td>
                       <td className="py-2.5 pr-4">
                         <Badge variant={a.passed ? "success" : "destructive"}>
                           {Number(a.percentage).toFixed(1)}% ({a.grade ?? "—"})

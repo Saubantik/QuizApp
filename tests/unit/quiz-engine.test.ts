@@ -7,7 +7,12 @@ import {
   computeNextSpacedRepetition,
 } from "@/lib/quiz-engine/selection";
 import { detectIntent } from "@/lib/assistant/engine";
-import { sanitizeSpreadsheetCell, computeLevelFromXp } from "@/lib/utils";
+import {
+  sanitizeSpreadsheetCell,
+  computeLevelFromXp,
+  formatLabel,
+  formatAnswerValue,
+} from "@/lib/utils";
 import { buildAllSeedQuestions } from "../../prisma/seed-data/questions";
 
 describe("Quiz Engine, Adaptive Learning, Spaced Repetition & Seed Integrity", () => {
@@ -81,6 +86,23 @@ describe("Quiz Engine, Adaptive Learning, Spaced Repetition & Seed Integrity", (
     expect(computeLevelFromXp(0).level).toBe(1);
     expect(computeLevelFromXp(300).level).toBe(2);
     expect(computeLevelFromXp(1500).level).toBeGreaterThanOrEqual(3);
+  });
+
+  it("formats internal enums, settings keys, and answer values cleanly", () => {
+    expect(formatLabel("REVIEW_MISTAKES")).toBe("Review Mistakes");
+    expect(formatLabel("SINGLE_CHOICE")).toBe("Single Choice");
+    expect(formatLabel("RESULTS_PUBLISHED")).toBe("Results Published");
+    expect(formatLabel("registration_enabled")).toBe("Public User Registration");
+    expect(formatLabel("ADMIN_LOGIN_SUCCESS")).toBe("Admin Login Success");
+
+    const opts = [
+      { id: "A", text: "Queue" },
+      { id: "B", text: "Stack" },
+    ];
+    expect(formatAnswerValue("B", opts)).toBe("B. Stack");
+    expect(formatAnswerValue(["A", "B"], opts)).toBe("A. Queue, B. Stack");
+    expect(formatAnswerValue("true")).toBe("True");
+    expect(formatAnswerValue(null)).toBe("Unanswered");
   });
 
   it("builds at least 1,000 unique, duplicate-free seed questions", () => {

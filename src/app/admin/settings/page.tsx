@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { formatLabel } from "@/lib/utils";
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/primitives";
 
 interface SettingRow {
@@ -31,7 +32,7 @@ export default function AdminSettingsPage() {
       body: JSON.stringify({ key: setting.key, value: next }),
     });
     if (res.ok) {
-      toast.success(`Updated ${setting.key}.`);
+      toast.success(`Updated ${formatLabel(setting.key)}.`);
       void load();
     }
   }
@@ -48,13 +49,13 @@ export default function AdminSettingsPage() {
       <Card>
         <CardHeader>
           <CardTitle>Runtime Configuration</CardTitle>
-          <CardDescription>Stored in PostgreSQL PlatformSetting table.</CardDescription>
+          <CardDescription>Configure global platform access, learning modules, and maintenance settings.</CardDescription>
         </CardHeader>
         <CardContent className="divide-y divide-border">
           {settings.map((s) => (
             <div key={s.key} className="flex items-center justify-between gap-4 py-3">
               <div>
-                <p className="font-mono text-sm font-medium">{s.key}</p>
+                <p className="text-sm font-medium">{formatLabel(s.key)}</p>
                 <p className="text-xs text-muted-foreground">{s.description}</p>
               </div>
               {typeof s.valueJson === "boolean" ? (

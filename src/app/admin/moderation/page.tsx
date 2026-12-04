@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { formatLabel } from "@/lib/utils";
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle } from "@/components/ui/primitives";
 
 interface ReportRow {
@@ -47,7 +48,7 @@ export default function AdminModerationPage() {
       body: JSON.stringify({ id, status }),
     });
     if (res.ok) {
-      toast.success(`Report marked as ${status}.`);
+      toast.success(`Report marked as ${formatLabel(status).toLowerCase()}.`);
       void load();
     }
   }
@@ -59,7 +60,7 @@ export default function AdminModerationPage() {
       body: JSON.stringify({ id, status, targetType: "COMMUNITY_QUIZ" }),
     });
     if (res.ok) {
-      toast.success(`Community quiz ${status.toLowerCase()}.`);
+      toast.success(`Community quiz ${formatLabel(status).toLowerCase()}.`);
       void load();
     }
   }
@@ -86,7 +87,7 @@ export default function AdminModerationPage() {
                 <div key={r.id} className="rounded-lg border border-border p-4 text-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-mono text-xs">{r.question.code}</span>
-                    <Badge>{r.status}</Badge>
+                    <Badge>{formatLabel(r.status)}</Badge>
                   </div>
                   <p className="mt-1 font-medium">{r.question.questionText}</p>
                   <p className="mt-1 text-xs text-muted-foreground">
@@ -121,11 +122,11 @@ export default function AdminModerationPage() {
                   <div>
                     <p className="font-medium">{qz.title}</p>
                     <p className="text-xs text-muted-foreground">
-                      By @{qz.creator?.username ?? "user"} · {qz.category?.name ?? "Mixed"} · {qz.publicationStatus}
+                      By @{qz.creator?.username ?? "user"} · {qz.category?.name ?? "Mixed"} · {formatLabel(qz.publicationStatus)}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Badge>{qz.moderationStatus}</Badge>
+                    <Badge>{formatLabel(qz.moderationStatus)}</Badge>
                     <Button size="sm" variant="outline" onClick={() => moderateCommunityQuiz(qz.id, "APPROVED")}>
                       Approve &amp; Publish
                     </Button>

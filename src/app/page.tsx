@@ -13,6 +13,7 @@ import {
   Trophy,
 } from "lucide-react";
 import { prisma } from "@/lib/db/prisma";
+import { formatLabel } from "@/lib/utils";
 import { PublicHeader } from "@/components/layout/PublicHeader";
 import { PublicFooter } from "@/components/layout/PublicFooter";
 import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/primitives";
@@ -89,9 +90,9 @@ export default async function LandingPage() {
                   Intelligent Quizzes, Timed Examinations &amp; Personalized Learning
                 </h1>
                 <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-                  QuizApp is a full-stack educational assessment platform powered by an
-                  independent PostgreSQL question bank, server-enforced scoring and timers,
-                  classroom management, analytics, and dedicated User and Administrator panels.
+                  QuizApp is a complete educational assessment platform featuring an independent
+                  question bank, timed examinations, automated and manual grading, personalized
+                  analytics, and dedicated Learner and Administrator portals.
                 </p>
 
                 <div className="mt-8 flex flex-wrap gap-3">
@@ -145,9 +146,12 @@ export default async function LandingPage() {
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <div className="rounded-lg border border-border bg-card p-4">
-                      <div className="flex items-center gap-2.5">
-                        <GraduationCap className="h-5 w-5 text-primary" />
-                        <h3 className="font-semibold">Learner Panel (/user/*)</h3>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5">
+                          <GraduationCap className="h-5 w-5 text-primary" />
+                          <h3 className="font-semibold">Learner Panel</h3>
+                        </div>
+                        <Badge variant="secondary">Students</Badge>
                       </div>
                       <p className="mt-1.5 text-xs text-muted-foreground">
                         Custom quizzes, timed examinations, Q&amp;A and Stats review, score history,
@@ -162,9 +166,12 @@ export default async function LandingPage() {
                     </div>
 
                     <div className="rounded-lg border border-border bg-card p-4">
-                      <div className="flex items-center gap-2.5">
-                        <Shield className="h-5 w-5 text-foreground" />
-                        <h3 className="font-semibold">Administrator Panel (/admin/*)</h3>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5">
+                          <Shield className="h-5 w-5 text-foreground" />
+                          <h3 className="font-semibold">Administrator Panel</h3>
+                        </div>
+                        <Badge variant="outline">Instructors &amp; Staff</Badge>
                       </div>
                       <p className="mt-1.5 text-xs text-muted-foreground">
                         Independent question bank management, bulk CSV/JSON/XLSX import, official
@@ -191,8 +198,8 @@ export default async function LandingPage() {
               Engineered for Rigorous Assessment &amp; Measurable Growth
             </h2>
             <p className="mt-2 text-sm text-muted-foreground">
-              Every score, timer, attempt snapshot, and examination deadline is enforced on the
-              backend with PostgreSQL persistence.
+              Every score, timer, attempt snapshot, and examination deadline is securely enforced
+              on the server and saved reliably across devices.
             </p>
           </div>
 
@@ -226,7 +233,7 @@ export default async function LandingPage() {
               {
                 icon: Lock,
                 title: "Security & Auditability",
-                desc: "Argon2id password hashing, HTTP-only database sessions, strict RBAC, optional TOTP 2FA, and append-only admin audit logs.",
+                desc: "Strong password protection, secure sessions, strict role-based access control, optional two-factor authentication, and full administrative audit trails.",
               },
             ].map((f) => {
               const Icon = f.icon;
@@ -297,9 +304,9 @@ export default async function LandingPage() {
                 <Card key={qz.id} className="flex flex-col justify-between">
                   <CardHeader className="p-4">
                     <div className="mb-1 flex items-center justify-between gap-2">
-                      <Badge>{qz.mode}</Badge>
+                      <Badge>{formatLabel(qz.mode)}</Badge>
                       {qz.difficulty ? (
-                        <Badge variant="outline">{qz.difficulty}</Badge>
+                        <Badge variant="outline">{formatLabel(qz.difficulty)}</Badge>
                       ) : null}
                     </div>
                     <CardTitle className="text-sm">{qz.title}</CardTitle>

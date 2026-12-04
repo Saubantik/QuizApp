@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db/prisma";
+import { formatLabel } from "@/lib/utils";
 import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle, StatCard } from "@/components/ui/primitives";
 
 export const dynamic = "force-dynamic";
@@ -44,7 +45,7 @@ export default async function AdminAnalyticsPage() {
           <CardContent className="space-y-2.5">
             {byDifficulty.map((row) => (
               <div key={row.difficulty} className="flex items-center justify-between text-sm">
-                <Badge variant="outline">{row.difficulty}</Badge>
+                <Badge variant="outline">{formatLabel(row.difficulty)}</Badge>
                 <span className="font-mono font-semibold">{row._count.id}</span>
               </div>
             ))}

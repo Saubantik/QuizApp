@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { formatLabel } from "@/lib/utils";
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Select, Textarea } from "@/components/ui/primitives";
 
 interface AnnouncementRow {
@@ -89,7 +90,7 @@ export default function AdminAnnouncementsPage() {
           <Card key={a.id}>
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="text-base">{a.title}</CardTitle>
-              <Badge variant={a.priority === "URGENT" ? "destructive" : "secondary"}>{a.priority}</Badge>
+              <Badge variant={a.priority === "URGENT" ? "destructive" : "secondary"}>{formatLabel(a.priority)}</Badge>
             </CardHeader>
             <CardContent className="text-sm text-muted-foreground">
               <p>{a.content}</p>

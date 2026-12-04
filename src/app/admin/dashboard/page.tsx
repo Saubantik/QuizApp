@@ -10,6 +10,7 @@ import {
   BarChart3,
 } from "lucide-react";
 import { prisma } from "@/lib/db/prisma";
+import { formatLabel } from "@/lib/utils";
 import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle, StatCard } from "@/components/ui/primitives";
 
 export const dynamic = "force-dynamic";
@@ -60,7 +61,7 @@ export default async function AdminDashboardPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Administrator Dashboard</h1>
           <p className="text-sm text-muted-foreground">
-            Live platform metrics computed directly from PostgreSQL records.
+            Real-time overview of learners, assessments, and administrative activity.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -147,7 +148,7 @@ export default async function AdminDashboardPage() {
                   {recentLogs.map((log) => (
                     <tr key={log.id}>
                       <td className="py-2.5 pr-4">
-                        <Badge variant="secondary">{log.action}</Badge>
+                        <Badge variant="secondary">{formatLabel(log.action)}</Badge>
                       </td>
                       <td className="py-2.5 pr-4 font-mono text-xs">{log.resource}</td>
                       <td className="py-2.5 pr-4 text-xs">

@@ -88,3 +88,76 @@ export function generateShortCode(prefix: string, length = 6): string {
   }
   return `${prefix}-${code}`;
 }
+
+const LABEL_OVERRIDES: Record<string, string> = {
+  TRUE_FALSE: "True / False",
+  FILL_BLANK: "Fill in the Blank",
+  CODE_BASED: "Code-Based",
+  IMAGE_BASED: "Image-Based",
+  SINGLE_CHOICE: "Single Choice",
+  MULTIPLE_CHOICE: "Multiple Choice",
+  SHORT_ANSWER: "Short Answer",
+  REVIEW_MISTAKES: "Review Mistakes",
+  DAILY_CHALLENGE: "Daily Challenge",
+  RESULTS_PUBLISHED: "Results Published",
+  PENDING_GRADING: "Pending Grading",
+  PENDING_REVIEW: "Pending Review",
+  NEEDS_REVISION: "Needs Revision",
+  IN_PROGRESS: "In Progress",
+  NOT_STARTED: "Not Started",
+  UNDER_REVIEW: "Under Review",
+  EXAM_SCHEDULED: "Exam Scheduled",
+  EXAM_RESULT: "Exam Result",
+  ASSIGNMENT_NEW: "New Assignment",
+  ASSIGNMENT_GRADED: "Assignment Graded",
+  CLASSROOM_ANNOUNCEMENT: "Classroom Notice",
+  CERTIFICATE_ISSUED: "Certificate Issued",
+  PERSONAL_BEST: "Personal Best",
+  registration_enabled: "Public User Registration",
+  guest_mode_enabled: "Guest Practice Mode",
+  leaderboard_enabled: "Global Leaderboard",
+  community_quizzes_enabled: "Community Quizzes",
+  certificates_enabled: "Completion Certificates",
+  default_passing_percent: "Default Passing Score (%)",
+  maintenance_mode: "Maintenance Mode",
+};
+
+/**
+ * Converts internal enum or snake_case keys into clean human-readable UI labels.
+ */
+export function formatLabel(raw: string | null | undefined): string {
+  if (!raw) return "";
+  if (LABEL_OVERRIDES[raw]) return LABEL_OVERRIDES[raw]!;
+  return raw
+    .replace(/[._-]+/g, " ")
+    .toLowerCase()
+    .replace(/\b\w/g, (ch) => ch.toUpperCase());
+}
+
+/**
+ * Formats a stored answer value cleanly for learners (resolves option text when available).
+ */
+export function formatAnswerValue(
+  value: unknown,
+  options?: Array<{ id: string; text: string }> | null
+): string {
+  if (value === null || value === undefined || value === "") return "Unanswered";
+
+  const lookup = (id: string): string => {
+    const opt = options?.find((o) => o.id === id);
+    if (opt) return `${opt.id}. ${opt.text}`;
+    if (id === "true") return "True";
+    if (id === "false") return "False";
+    return id;
+  };
+
+  if (Array.isArray(value)) {
+    return value.map((v) => lookup(String(v))).join(", ");
+  }
+  if (typeof value === "object") {
+    return Object.entries(value as Record<string, unknown>)
+      .map(([k, v]) => `${k} → ${String(v)}`)
+      .join("; ");
+  }
+  return lookup(String(value));
+}

@@ -118,73 +118,17 @@ async function ensureInfrastructure() {
   }
 }
 
-async function startQuizApp() {
-  if (await isHealthy(`${APP_URL}/api/health`)) {
-    log(`QuizApp is already running at ${APP_URL}.`);
-    if (!NO_BROWSER) openBrowser(APP_URL);
-    return;
-  }
-
-  await ensureInfrastructure();
-  if (CHECK_ONLY) {
-    log("Check-only mode passed cleanly.");
-    return;
-  }
-
-  const hasBuild = fs.existsSync(path.join(ROOT, ".next", "BUILD_ID"));
-  const webCmd = hasBuild ? "start" : "dev";
-  log(`Starting QuizApp Web Server (next ${webCmd})...`);
-
-  const nextBin = path.join(ROOT, "node_modules", "next", "dist", "bin", "next");
-  const webOut = fs.openSync(path.join(LOG_DIR, "web.log"), "a");
-  const webProc = spawn(process.execPath, [nextBin, webCmd, "-p", "3000"], {
-    cwd: ROOT,
-    detached: true,
-    windowsHide: true,
-    stdio: ["ignore", webOut, webOut],
-  });
-  webProc.unref();
-
-  log("Starting QuizApp Multiplayer Realtime Server (port 4001)...");
-  const tsxBin = path.join(ROOT, "node_modules", "tsx", "dist", "cli.mjs");
-  const rtOut = fs.openSync(path.join(LOG_DIR, "realtime.log"), "a");
-  const rtProc = spawn(process.execPath, [tsxBin, path.join(ROOT, "server", "realtime.ts")], {
-    cwd: ROOT,
-    detached: true,
-    windowsHide: true,
-    stdio: ["ignore", rtOut, rtOut],
-  });
-  rtProc.unref();
-
-  fs.writeFileSync(
-    PID_FILE,
-    JSON.stringify(
-      { webPid: webProc.pid, realtimePid: rtProc.pid, startedAt: new Date().toISOString() },
-      null,
-      2
-    )
-  );
-
-  log("Waiting for QuizApp health check...");
-  let ready = false;
-  for (let i = 0; i < 45; i++) {
-    if (await isHealthy(`${APP_URL}/api/health`)) {
-      ready = true;
-      break;
-    }
-    await sleep(1000);
-  }
-
-  if (ready) {
-    log(`QuizApp is ready at ${APP_URL}!`);
-    if (!NO_BROWSER) openBrowser(APP_URL);
-  } else {
-    log("[WARN] Server did not respond to /api/health within 45s. Check logs\\web.log.");
+function getCurrentBuildId() {
+  const buildIdPath = path.join(ROOT, ".next", "BUILD_ID");
+  if (!fs.existsSync(buildIdPath)) return null;
+  try {
+    return fs.readFileSync(buildIdPath, "utf8").trim();
+  } catch {
+    return null;
   }
 }
 
-async function stopQuizApp() {
-  log("Stopping QuizApp processes (leaving unrelated Node processes untouched)...");
+function stopAppProcessesOnly() {
   if (fs.existsSync(PID_FILE)) {
     try {
       const pids = JSON.parse(fs.readFileSync(PID_FILE, "utf8"));
@@ -214,6 +158,99 @@ async function stopQuizApp() {
   } catch {
     // ignore
   }
+}
+
+async function startQuizApp() {
+  const currentBuildId = getCurrentBuildId();
+  if (await isHealthy(`${APP_URL}/api/health`)) {
+    let runningBuildId = null;
+    if (fs.existsSync(PID_FILE)) {
+      try {
+        runningBuildId = JSON.parse(fs.readFileSync(PID_FILE, "utf8")).buildId ?? null;
+      } catch {
+        runningBuildId = null;
+      }
+    }
+    if (runningBuildId && currentBuildId && runningBuildId === currentBuildId) {
+      log(`QuizApp is already running at ${APP_URL}.`);
+      if (!NO_BROWSER) openBrowser(APP_URL);
+      return;
+    }
+    log("Detected stale or rebuilt QuizApp instance — restarting cleanly...");
+    stopAppProcessesOnly();
+    await sleep(800);
+  }
+
+  await ensureInfrastructure();
+  if (CHECK_ONLY) {
+    log("Check-only mode passed cleanly.");
+    return;
+  }
+
+  // Ensure no orphaned QuizApp server occupies port 3000/4001 before spawning
+  stopAppProcessesOnly();
+  await sleep(400);
+
+  const hasBuild = Boolean(currentBuildId);
+  const webCmd = hasBuild ? "start" : "dev";
+  log(`Starting QuizApp Web Server (next ${webCmd})...`);
+
+  const nextBin = path.join(ROOT, "node_modules", "next", "dist", "bin", "next");
+  const webOut = fs.openSync(path.join(LOG_DIR, "web.log"), "a");
+  const webProc = spawn(process.execPath, [nextBin, webCmd, "-p", "3000"], {
+    cwd: ROOT,
+    detached: true,
+    windowsHide: true,
+    stdio: ["ignore", webOut, webOut],
+  });
+  webProc.unref();
+
+  log("Starting QuizApp Multiplayer Realtime Server (port 4001)...");
+  const tsxBin = path.join(ROOT, "node_modules", "tsx", "dist", "cli.mjs");
+  const rtOut = fs.openSync(path.join(LOG_DIR, "realtime.log"), "a");
+  const rtProc = spawn(process.execPath, [tsxBin, path.join(ROOT, "server", "realtime.ts")], {
+    cwd: ROOT,
+    detached: true,
+    windowsHide: true,
+    stdio: ["ignore", rtOut, rtOut],
+  });
+  rtProc.unref();
+
+  fs.writeFileSync(
+    PID_FILE,
+    JSON.stringify(
+      {
+        webPid: webProc.pid,
+        realtimePid: rtProc.pid,
+        buildId: currentBuildId,
+        startedAt: new Date().toISOString(),
+      },
+      null,
+      2
+    )
+  );
+
+  log("Waiting for QuizApp health check...");
+  let ready = false;
+  for (let i = 0; i < 45; i++) {
+    if (await isHealthy(`${APP_URL}/api/health`)) {
+      ready = true;
+      break;
+    }
+    await sleep(1000);
+  }
+
+  if (ready) {
+    log(`QuizApp is ready at ${APP_URL}!`);
+    if (!NO_BROWSER) openBrowser(APP_URL);
+  } else {
+    log("[WARN] Server did not respond to /api/health within 45s. Check logs\\web.log.");
+  }
+}
+
+async function stopQuizApp() {
+  log("Stopping QuizApp processes (leaving unrelated Node processes untouched)...");
+  stopAppProcessesOnly();
 
   if (isDockerReady()) {
     log("Stopping QuizApp Docker containers (database volumes preserved)...");
@@ -288,6 +325,9 @@ async function runDemoSeed() {
 }
 
 async function runRebuild() {
+  log("Stopping running QuizApp servers before rebuilding...");
+  stopAppProcessesOnly();
+  await sleep(400);
   log("Rebuilding QuizApp production bundle...");
   execSync("npm run build", { cwd: ROOT, stdio: "inherit" });
   log("Production build completed!");

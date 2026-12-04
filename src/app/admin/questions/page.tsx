@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { toast } from "sonner";
 import { Download } from "lucide-react";
+import { formatLabel } from "@/lib/utils";
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, Label, Select, Textarea } from "@/components/ui/primitives";
 
 interface CategoryOption {
@@ -142,7 +143,7 @@ export default function AdminQuestionsPage() {
       body: JSON.stringify({ publicationStatus: next }),
     });
     if (res.ok) {
-      toast.success(`Question ${next.toLowerCase()}.`);
+      toast.success(`Question ${formatLabel(next).toLowerCase()}.`);
       void loadQuestions();
     }
   }
@@ -153,7 +154,7 @@ export default function AdminQuestionsPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Independent Question Bank</h1>
           <p className="text-sm text-muted-foreground">
-            PostgreSQL-managed questions with versioning ({total.toLocaleString()} total records).
+            Manage, version, and publish curated assessment questions ({total.toLocaleString()} total).
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -185,7 +186,7 @@ export default function AdminQuestionsPage() {
           <CardHeader>
             <CardTitle>Bulk Question Import (JSON with Dry-Run Validation)</CardTitle>
             <CardDescription>
-              Imported questions are saved as DRAFT / PENDING_REVIEW until approved and published.
+              Imported questions are saved as drafts pending review until approved and published.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -288,7 +289,7 @@ export default function AdminQuestionsPage() {
                     onChange={(e) => setForm({ ...form, difficulty: e.target.value })}
                   >
                     {["BEGINNER", "EASY", "MEDIUM", "HARD", "EXPERT"].map((d) => (
-                      <option key={d} value={d}>{d}</option>
+                      <option key={d} value={d}>{formatLabel(d)}</option>
                     ))}
                   </Select>
                 </div>
@@ -308,7 +309,7 @@ export default function AdminQuestionsPage() {
                       "DESCRIPTIVE",
                       "CODE_BASED",
                     ].map((t) => (
-                      <option key={t} value={t}>{t}</option>
+                      <option key={t} value={t}>{formatLabel(t)}</option>
                     ))}
                   </Select>
                 </div>
@@ -423,16 +424,16 @@ export default function AdminQuestionsPage() {
                     <td className="max-w-md py-2.5 pr-3">
                       <p className="line-clamp-2">{q.questionText}</p>
                       <p className="text-[11px] text-muted-foreground">
-                        {q.questionType} · v{q.version}
+                        {formatLabel(q.questionType)} · v{q.version}
                       </p>
                     </td>
                     <td className="py-2.5 pr-3 text-xs">{q.category.name}</td>
                     <td className="py-2.5 pr-3">
-                      <Badge variant="outline">{q.difficulty}</Badge>
+                      <Badge variant="outline">{formatLabel(q.difficulty)}</Badge>
                     </td>
                     <td className="py-2.5 pr-3">
                       <Badge variant={q.publicationStatus === "PUBLISHED" ? "success" : "secondary"}>
-                        {q.publicationStatus}
+                        {formatLabel(q.publicationStatus)}
                       </Badge>
                     </td>
                     <td className="py-2.5">

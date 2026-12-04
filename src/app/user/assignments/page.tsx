@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db/prisma";
 import { requireUserPage } from "@/lib/auth/session";
+import { formatLabel } from "@/lib/utils";
 import { StartAssignmentButton } from "@/components/quiz/StartAssignmentButton";
 import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/primitives";
 
@@ -59,7 +60,7 @@ export default async function UserAssignmentsPage() {
                     </CardDescription>
                   </div>
                   <Badge variant={sub ? "success" : overdue ? "destructive" : "warning"}>
-                    {sub ? sub.status : overdue ? "OVERDUE" : "PENDING"}
+                    {formatLabel(sub ? sub.status : overdue ? "OVERDUE" : "PENDING")}
                   </Badge>
                 </CardHeader>
                 <CardContent className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">

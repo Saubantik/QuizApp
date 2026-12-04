@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
 import { ClipboardCheck, Play } from "lucide-react";
+import { formatLabel } from "@/lib/utils";
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/primitives";
 
 interface ExamItem {
@@ -83,7 +84,7 @@ export default function UserExaminationsPage() {
               <Card key={ex.id}>
                 <CardHeader>
                   <div className="flex items-center justify-between gap-2">
-                    <Badge>{ex.status}</Badge>
+                    <Badge>{formatLabel(ex.status)}</Badge>
                     <span className="font-mono text-xs text-muted-foreground">{ex.code}</span>
                   </div>
                   <CardTitle className="flex items-center gap-2 pt-1">

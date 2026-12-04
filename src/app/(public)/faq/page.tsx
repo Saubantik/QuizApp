@@ -6,24 +6,24 @@ export const metadata = { title: "Help & FAQ" };
 
 const FAQS = [
   {
-    q: "How are User and Administrator accounts separated?",
-    a: "QuizApp provides dedicated login portals (/login/user and /login/admin) and server-enforced Role-Based Access Control. Public registration only creates USER accounts. Administrators are provisioned securely via the CLI command `npm run admin:create` or by an existing administrator.",
+    q: "How are Learner and Administrator accounts separated?",
+    a: "QuizApp provides dedicated Learner and Administrator portals backed by server-enforced Role-Based Access Control. Public registration creates Learner accounts only, while Administrator accounts are provisioned exclusively by authorized system administrators.",
   },
   {
     q: "Where do QuizApp questions come from?",
-    a: "QuizApp does not use Open Trivia Database or external trivia APIs. All questions are stored in QuizApp's independent PostgreSQL question bank and managed through the Administrator Panel with versioning and review workflows.",
+    a: "QuizApp does not rely on external trivia feeds. All questions are curated and stored in QuizApp's independent question bank, managed through the Administrator Panel with versioning and editorial review workflows.",
   },
   {
     q: "How are quiz scores and timers enforced?",
-    a: "All deadlines and scoring calculations run strictly on the backend. Refreshing the browser restores your saved progress and remaining server time without resetting the countdown.",
+    a: "All deadlines and scoring calculations run strictly on the server. Refreshing the browser restores your saved progress and remaining server time without resetting the countdown.",
   },
   {
     q: "Does the Quiz Assistant require a paid AI API key?",
-    a: "No. The default Quiz Assistant runs completely locally using intent detection and authorized PostgreSQL queries for your scores, weak topics, upcoming exams, and assignments.",
+    a: "No. The built-in Quiz Assistant works out of the box using your authorized QuizApp learning records to report scores, weak topics, upcoming exams, and assignments.",
   },
   {
     q: "How do I verify a certificate?",
-    a: "Visit the Verify Certificate page (/verify) and enter the unique verification code printed on the certificate or scan its QR code.",
+    a: "Open the Verify Certificate page from the footer and enter the unique verification code printed on the certificate or scan its QR code.",
   },
 ];
 

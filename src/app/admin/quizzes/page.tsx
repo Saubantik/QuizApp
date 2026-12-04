@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { formatLabel } from "@/lib/utils";
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Select, Textarea } from "@/components/ui/primitives";
 
 interface QuizRow {
@@ -75,7 +76,7 @@ export default function AdminQuizzesPage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Official Quiz Management</h1>
         <p className="text-sm text-muted-foreground">
-          Create and publish official quizzes backed by the PostgreSQL question bank.
+          Create and publish official quizzes using QuizApp&apos;s verified question bank.
         </p>
       </div>
 
@@ -121,7 +122,7 @@ export default function AdminQuizzesPage() {
                 <Label>Mode</Label>
                 <Select value={form.mode} onChange={(e) => setForm({ ...form, mode: e.target.value })}>
                   {["CLASSIC", "PRACTICE", "SPEED", "SURVIVAL", "ADAPTIVE"].map((m) => (
-                    <option key={m} value={m}>{m}</option>
+                    <option key={m} value={m}>{formatLabel(m)}</option>
                   ))}
                 </Select>
               </div>
@@ -165,10 +166,10 @@ export default function AdminQuizzesPage() {
                   <tr key={qz.id}>
                     <td className="py-2.5 pr-4 font-medium">{qz.title}</td>
                     <td className="py-2.5 pr-4 text-xs">{qz.category?.name ?? "Mixed"}</td>
-                    <td className="py-2.5 pr-4"><Badge>{qz.mode}</Badge></td>
+                    <td className="py-2.5 pr-4"><Badge>{formatLabel(qz.mode)}</Badge></td>
                     <td className="py-2.5 pr-4">{qz.questionCount}</td>
                     <td className="py-2.5 pr-4">{qz._count.attempts}</td>
-                    <td className="py-2.5"><Badge variant="success">{qz.publicationStatus}</Badge></td>
+                    <td className="py-2.5"><Badge variant="success">{formatLabel(qz.publicationStatus)}</Badge></td>
                   </tr>
                 ))}
               </tbody>

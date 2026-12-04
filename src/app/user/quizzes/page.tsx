@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Play, Clock, HelpCircle, Bookmark } from "lucide-react";
+import { formatLabel } from "@/lib/utils";
 import { Badge, Button, Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle, Input } from "@/components/ui/primitives";
 
 interface QuizItem {
@@ -121,8 +122,8 @@ export default function UserQuizzesPage() {
                   <Badge variant={qz.isCommunity ? "secondary" : "default"}>
                     {qz.isCommunity ? "Community" : "Official"}
                   </Badge>
-                  <Badge variant="outline">{qz.mode}</Badge>
-                  {qz.difficulty ? <Badge variant="outline">{qz.difficulty}</Badge> : null}
+                  <Badge variant="outline">{formatLabel(qz.mode)}</Badge>
+                  {qz.difficulty ? <Badge variant="outline">{formatLabel(qz.difficulty)}</Badge> : null}
                 </div>
                 <button
                   type="button"

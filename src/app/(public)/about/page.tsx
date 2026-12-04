@@ -29,7 +29,7 @@ export default function AboutPage() {
                 validated on the server.
               </p>
               <p>
-                Two strictly separated environments — the <strong>User Panel</strong> and the{" "}
+                Two strictly separated environments — the <strong>Learner Panel</strong> and the{" "}
                 <strong>Administrator Panel</strong> — ensure clean separation of learner workflows
                 and institutional assessment administration.
               </p>

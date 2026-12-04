@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
+import { formatLabel } from "@/lib/utils";
 import { Badge, Button, Card, CardContent } from "@/components/ui/primitives";
 
 interface NotifRow {
@@ -65,7 +66,7 @@ export default function UserNotificationsPage() {
               <CardContent className="flex items-start justify-between gap-4 p-4">
                 <div className="space-y-1 text-sm">
                   <div className="flex items-center gap-2">
-                    <Badge variant={n.isRead ? "secondary" : "default"}>{n.type}</Badge>
+                    <Badge variant={n.isRead ? "secondary" : "default"}>{formatLabel(n.type)}</Badge>
                     <span className="font-semibold">{n.title}</span>
                   </div>
                   <p className="text-xs text-muted-foreground">{n.message}</p>

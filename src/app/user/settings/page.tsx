@@ -111,7 +111,7 @@ export default function UserSettingsPage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Profile &amp; Account Settings</h1>
         <p className="text-sm text-muted-foreground">
-          Manage your profile, password, TOTP two-factor authentication, and active sessions.
+          Manage your profile, password, two-factor authentication, and active sessions.
         </p>
       </div>
 
@@ -159,7 +159,7 @@ export default function UserSettingsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Two-Factor Authentication (TOTP)</CardTitle>
+          <CardTitle>Two-Factor Authentication (Authenticator App)</CardTitle>
           <CardDescription>
             Status: {totpEnabled ? "Enabled" : "Not enabled"}
           </CardDescription>
@@ -191,7 +191,7 @@ export default function UserSettingsPage() {
           {totpSecret ? (
             <div className="space-y-3 rounded-md border border-border p-4">
               <p className="text-xs text-muted-foreground">
-                Add this Base32 secret to Google Authenticator / Authy / 1Password, then enter the 6-digit code:
+                Enter this setup key into Google Authenticator, Authy, or 1Password, then enter the 6-digit verification code:
               </p>
               <code className="block rounded bg-muted p-2 font-mono text-xs">{totpSecret}</code>
               <div className="flex gap-2">

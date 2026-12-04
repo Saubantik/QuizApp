@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Play, Sparkles } from "lucide-react";
+import { formatLabel } from "@/lib/utils";
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, Label, Select } from "@/components/ui/primitives";
 
 interface CategoryOpt {
@@ -113,7 +114,7 @@ export default function CustomQuizBuilderPage() {
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
             <CardTitle>Quiz Configuration</CardTitle>
-            <CardDescription>All questions are drawn from the independent PostgreSQL bank.</CardDescription>
+            <CardDescription>All questions are drawn from QuizApp&apos;s verified question bank.</CardDescription>
           </div>
           {availableCount !== null && mode !== "REVIEW_MISTAKES" ? (
             <Badge variant={availableCount >= questionCount ? "success" : "warning"}>
@@ -138,7 +139,7 @@ export default function CustomQuizBuilderPage() {
                 <Select value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>
                   <option value="">Mixed Difficulty</option>
                   {["BEGINNER", "EASY", "MEDIUM", "HARD", "EXPERT"].map((d) => (
-                    <option key={d} value={d}>{d}</option>
+                    <option key={d} value={d}>{formatLabel(d)}</option>
                   ))}
                 </Select>
               </div>

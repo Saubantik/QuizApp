@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import { formatLabel } from "@/lib/utils";
 import { Badge, Card, CardContent, CardHeader, CardTitle, Input } from "@/components/ui/primitives";
 
 interface AuditRow {
@@ -64,7 +65,7 @@ export default function AdminAuditLogsPage() {
               <tbody className="divide-y divide-border">
                 {logs.map((l) => (
                   <tr key={l.id}>
-                    <td className="py-2.5 pr-3"><Badge variant="secondary">{l.action}</Badge></td>
+                    <td className="py-2.5 pr-3"><Badge variant="secondary">{formatLabel(l.action)}</Badge></td>
                     <td className="py-2.5 pr-3 font-mono">{l.resource}</td>
                     <td className="py-2.5 pr-3">{l.actor?.username ?? "System"}</td>
                     <td className="py-2.5 pr-3 text-muted-foreground">{l.reason ?? "—"}</td>

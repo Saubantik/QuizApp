@@ -40,7 +40,7 @@ export default function ContactPage() {
           <CardHeader>
             <CardTitle className="text-2xl">Contact &amp; Feedback</CardTitle>
             <CardDescription>
-              Submit a question, bug report, or educational feedback directly to the QuizApp database.
+              Submit a question, bug report, or educational feedback directly to the QuizApp team.
             </CardDescription>
           </CardHeader>
           <CardContent>
