@@ -15,7 +15,7 @@
 [![Socket.IO](https://img.shields.io/badge/Socket.IO-4-010101?style=flat&logo=socket.io&logoColor=white)](https://socket.io/)
 [![Tests](https://img.shields.io/badge/Tests-Vitest%20%2B%20Playwright-6E9F18?style=flat)](docs/guides/TESTING.md)
 
-[Quick Start](#-quick-start) • [Features](#-key-features) • [Architecture](#-system-architecture) • [Project Structure](#-project-structure) • [Documentation Hub](#-documentation-hub) • [Troubleshooting](#-troubleshooting) • [Project Team](#-project-team)
+[Quick Start](#quick-start) • [Features](#key-features) • [Architecture](#system-architecture) • [Project Structure](#project-structure) • [Documentation Hub](#documentation-hub) • [Troubleshooting](#troubleshooting) • [Project Team](#project-team)
 
 </div>
 
@@ -23,18 +23,18 @@
 
 ## Table of Contents
 
-1. [Overview](#-overview)
-2. [Key Features](#-key-features)
-3. [System Architecture](#-system-architecture)
-4. [Quick Start](#-quick-start)
-5. [Portals & Routes Cheat Sheet](#-portals--routes-cheat-sheet)
-6. [Project Structure](#-project-structure)
-7. [Environment Variables](#-environment-variables)
-8. [Available Scripts & Commands](#-available-scripts--commands)
-9. [Testing & Quality Assurance](#-testing--quality-assurance)
-10. [Troubleshooting](#-troubleshooting)
-11. [Documentation Hub](#-documentation-hub)
-12. [Project Team](#-project-team)
+1. [Overview](#overview)
+2. [Key Features](#key-features)
+3. [System Architecture](#system-architecture)
+4. [Quick Start](#quick-start)
+5. [Portals & Routes Cheat Sheet](#portals--routes-cheat-sheet)
+6. [Project Structure](#project-structure)
+7. [Environment Variables](#environment-variables)
+8. [Available Scripts & Commands](#available-scripts--commands)
+9. [Testing & Quality Assurance](#testing--quality-assurance)
+10. [Troubleshooting](#troubleshooting)
+11. [Documentation Hub](#documentation-hub)
+12. [Project Team](#project-team)
 
 ---
 
@@ -47,7 +47,7 @@ It completely replaces legacy client-only quiz apps that relied on the Open Triv
 | Legacy Client-Only App | QuizApp Full-Stack Platform |
 |---|---|
 | Open Trivia Database API | **Independent PostgreSQL Question Bank** (33 academic categories, 1,023 validated seed questions, versioned) |
-| Browser `localStorage` | **Normalized PostgreSQL 16 Database** (40+ relational models, transactions, immutable attempt snapshots) |
+| Browser `localStorage` | **Normalized PostgreSQL 16 Database** (44 relational models, 12 enums, transactions, immutable attempt snapshots) |
 | Simulated username login | **Argon2id + HTTP-only DB Sessions + TOTP 2FA + Redis Rate Limiting** |
 | Single unprotected view | **Strictly Separated User Panel (`/user/*`) & Administrator Panel (`/admin/*`)** with server-enforced RBAC |
 | Client-side timers & scores | **Server-Authoritative Deadlines & Exact Centi-Point Scoring Engine** |
@@ -85,23 +85,35 @@ It completely replaces legacy client-only quiz apps that relied on the Open Triv
 
 ```mermaid
 flowchart LR
-    Browser["Browser (Desktop / Mobile / Light & Dark)"] --> NextApp["Next.js 15 App Router (:3000)"]
-    Browser -.->|"WebSocket (Cookie Auth)"| RT["Socket.IO Realtime Server (:4001)"]
+    Browser["Web Browser (Desktop & Mobile · Light / Dark)"]
 
-    subgraph NextApp
+    subgraph QuizApp["QuizApp Web Application (Next.js 15 · :3000)"]
         Public["Public Website & Certificate Verify"]
         Portals["Dual Auth Portals (/login/user, /login/admin)"]
-        UserPanel["User Panel (/user/*)"]
+        UserPanel["Learner Panel (/user/*)"]
         AdminPanel["Admin Panel (/admin/*)"]
         REST["Zod-Validated REST API (/api/*)"]
         Engines["Domain Engines (Scoring, Adaptive, SM-2, Assistant, Audit)"]
+        Public --> REST
+        Portals --> REST
+        UserPanel --> REST
+        AdminPanel --> REST
+        REST --> Engines
     end
 
-    REST --> Engines
-    Engines --> Prisma["Prisma ORM 6"]
+    subgraph Infra["Data & Realtime Services"]
+        RT["QuizApp Realtime Server (Socket.IO · :4001)"]
+        Prisma["Prisma ORM 6"]
+        PG[("PostgreSQL 16")]
+        Redis[("Redis 7 Rate Limiter")]
+    end
+
+    Browser -->|"HTTP / HTTPS"| QuizApp
+    Browser -.->|"WebSocket (Cookie Auth)"| RT
+    Engines --> Prisma
     RT --> Prisma
-    Prisma --> PG[("PostgreSQL 16")]
-    Engines --> Redis[("Redis 7 Rate Limiter")]
+    Prisma --> PG
+    Engines --> Redis
 ```
 
 Read the full architectural walkthrough and sequence/state diagrams in **[docs/architecture/ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md)**.
@@ -209,7 +221,7 @@ See **[docs/guides/DEPLOYMENT.md](docs/guides/DEPLOYMENT.md)** for full producti
 QuizApp/
 ├── QuizApp.exe                 # Native Windows unified control launcher
 ├── prisma/
-│   ├── schema.prisma           # 40+ normalized PostgreSQL models & enums
+│   ├── schema.prisma           # 44 normalized PostgreSQL models & 12 enums
 │   ├── seed.ts                 # Idempotent database seeder
 │   └── seed-data/              # 33 categories, 14 achievements, 1,023 validated questions
 ├── server/
@@ -226,9 +238,9 @@ QuizApp/
 │   ├── app/
 │   │   ├── (public)/           # /about, /faq, /contact, /privacy, /terms, /verify
 │   │   ├── (auth)/             # /login, /login/user, /login/admin, /register, password recovery
-│   │   ├── user/               # 19 protected Learner Panel pages
+│   │   ├── user/               # 21 protected Learner Panel pages
 │   │   ├── admin/              # 16 protected Administrator Console pages
-│   │   └── api/                # 48 validated REST API route handlers
+│   │   └── api/                # 51 validated REST API route handlers
 │   ├── components/             # Design-system primitives, shells, Command Palette, KaTeX, charts
 │   └── lib/
 │       ├── auth/               # Argon2id, HTTP-only DB sessions, RBAC guards, Redis rate limiter, TOTP 2FA
