@@ -1,0 +1,67 @@
+import { NextResponse } from "next/server";
+
+export async function GET() {
+  const spec = {
+    openapi: "3.1.0",
+    info: {
+      title: "QuizApp REST API",
+      version: "1.0.0",
+      description:
+        "Full-stack intelligent quiz, examination, and learning management system API. Authenticated endpoints use HTTP-only session cookies.",
+    },
+    servers: [{ url: process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000" }],
+    paths: {
+      "/api/health": { get: { summary: "Application & PostgreSQL health check" } },
+      "/api/auth/register": { post: { summary: "Register a new learner account (USER role enforced)" } },
+      "/api/auth/login": { post: { summary: "Authenticate via User or Administrator portal" } },
+      "/api/auth/logout": { post: { summary: "Revoke current session and clear cookie" } },
+      "/api/auth/me": { get: { summary: "Get authenticated user profile DTO" } },
+      "/api/auth/sessions": {
+        get: { summary: "List active sessions" },
+        delete: { summary: "Revoke a specific or all other sessions" },
+      },
+      "/api/auth/forgot-password": { post: { summary: "Request password reset token email" } },
+      "/api/auth/reset-password": { post: { summary: "Complete password reset and revoke sessions" } },
+      "/api/categories": { get: { summary: "List active academic categories" } },
+      "/api/quizzes": { get: { summary: "List published public quizzes" } },
+      "/api/quizzes/pool-count": { get: { summary: "Check eligible question count for custom quiz filters" } },
+      "/api/attempts/start": { post: { summary: "Start an official quiz, custom quiz, or examination attempt" } },
+      "/api/attempts/{id}": { get: { summary: "Fetch active attempt state or permitted finished results" } },
+      "/api/attempts/{id}/answer": { patch: { summary: "Autosave answer, flag, or practice check" } },
+      "/api/attempts/{id}/submit": { post: { summary: "Idempotently finalize and score an attempt on the server" } },
+      "/api/user/history": { get: { summary: "List score history (supports ?format=csv)" } },
+      "/api/user/analytics": { get: { summary: "Retrieve score progression and category mastery" } },
+      "/api/user/examinations": { get: { summary: "List assigned examinations and statuses" } },
+      "/api/user/classrooms": { get: { summary: "List joined classrooms" }, post: { summary: "Join classroom by code" } },
+      "/api/user/revision": { get: { summary: "Fetch due SM-2 flashcards" }, post: { summary: "Submit flashcard recall rating" } },
+      "/api/user/study-planner": { get: { summary: "List study plan items (supports ?format=ics)" }, post: { summary: "Create study item" }, patch: { summary: "Toggle completion" } },
+      "/api/user/goals": { get: { summary: "List learning goals" }, post: { summary: "Create learning goal" }, patch: { summary: "Mark goal completed" } },
+      "/api/user/bookmarks": { get: { summary: "List bookmarked quizzes" }, post: { summary: "Toggle quiz bookmark" } },
+      "/api/user/reports": { post: { summary: "Report a question for moderation review" } },
+      "/api/user/notifications": { get: { summary: "List notifications" }, patch: { summary: "Mark notifications read" } },
+      "/api/user/settings": { patch: { summary: "Update profile, password, 2FA, or onboarding" }, delete: { summary: "Delete/anonymize learner account" } },
+      "/api/user/export": { get: { summary: "Download personal learning data JSON archive" } },
+      "/api/leaderboards": { get: { summary: "Fetch ranked competitive leaderboard" } },
+      "/api/chat": { get: { summary: "List Quiz Assistant conversations" }, post: { summary: "Send message to Quiz Assistant" }, delete: { summary: "Delete conversation" } },
+      "/api/admin/users": { get: { summary: "[ADMIN] List & search users" } },
+      "/api/admin/users/{id}": { patch: { summary: "[ADMIN] Suspend/activate user, change role, revoke sessions" } },
+      "/api/admin/categories": { get: { summary: "[ADMIN] List categories" }, post: { summary: "[ADMIN] Create category" } },
+      "/api/admin/questions": { get: { summary: "[ADMIN] Search question bank" }, post: { summary: "[ADMIN] Create versioned question" } },
+      "/api/admin/questions/{id}": { patch: { summary: "[ADMIN] Update/publish/archive question with version snapshot" } },
+      "/api/admin/questions/import": { post: { summary: "[ADMIN] Bulk import questions (supports dryRun)" } },
+      "/api/admin/questions/export": { get: { summary: "[ADMIN] Export question bank (csv, xlsx, json)" } },
+      "/api/admin/quizzes": { get: { summary: "[ADMIN] List official quizzes" }, post: { summary: "[ADMIN] Create official quiz" } },
+      "/api/admin/examinations": { get: { summary: "[ADMIN] List examinations" }, post: { summary: "[ADMIN] Create examination" } },
+      "/api/admin/examinations/{id}/publish": { post: { summary: "[ADMIN] Publish examination results and issue certificates" } },
+      "/api/admin/grading": { get: { summary: "[ADMIN] Pending manual grading queue" }, post: { summary: "[ADMIN] Record manual grade or audited correction" } },
+      "/api/admin/classrooms": { get: { summary: "[ADMIN] List classrooms" }, post: { summary: "[ADMIN] Create classroom" } },
+      "/api/admin/assignments": { get: { summary: "[ADMIN] List assignments" }, post: { summary: "[ADMIN] Create assignment" } },
+      "/api/admin/moderation": { get: { summary: "[ADMIN] List reported questions" }, patch: { summary: "[ADMIN] Resolve moderation report" } },
+      "/api/admin/announcements": { get: { summary: "[ADMIN] List announcements" }, post: { summary: "[ADMIN] Publish announcement" } },
+      "/api/admin/audit-logs": { get: { summary: "[ADMIN] Search append-only audit logs" } },
+      "/api/admin/settings": { get: { summary: "[ADMIN] List platform settings" }, patch: { summary: "[ADMIN] Update platform setting" } },
+    },
+  };
+
+  return NextResponse.json(spec, { status: 200 });
+}

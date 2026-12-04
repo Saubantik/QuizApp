@@ -1,0 +1,16 @@
+export const SEED_ACHIEVEMENTS = [
+  { code: "FIRST_QUIZ", name: "First Quiz", description: "Complete your very first quiz on QuizApp.", icon: "Award", category: "MILESTONE", xpReward: 50, conditionType: "ATTEMPTS_COUNT", conditionValue: 1 },
+  { code: "PERFECT_SCORE", name: "Perfect Score", description: "Achieve 100% on a quiz with at least 5 questions.", icon: "Sparkles", category: "MASTERY", xpReward: 100, conditionType: "PERFECT_QUIZ", conditionValue: 1 },
+  { code: "QUICK_THINKER", name: "Quick Thinker", description: "Complete a quiz in under half the allotted time with a passing score.", icon: "Zap", category: "SPEED", xpReward: 75, conditionType: "FAST_PASS", conditionValue: 1 },
+  { code: "KNOWLEDGE_EXPLORER", name: "Knowledge Explorer", description: "Complete quizzes across at least 5 different categories.", icon: "Compass", category: "EXPLORATION", xpReward: 100, conditionType: "CATEGORIES_COUNT", conditionValue: 5 },
+  { code: "SEVEN_DAY_STREAK", name: "Seven-Day Streak", description: "Maintain a 7-day consecutive learning streak.", icon: "Flame", category: "STREAK", xpReward: 150, conditionType: "STREAK_DAYS", conditionValue: 7 },
+  { code: "THIRTY_DAY_STREAK", name: "Thirty-Day Streak", description: "Maintain a 30-day consecutive learning streak.", icon: "Flame", category: "STREAK", xpReward: 400, conditionType: "STREAK_DAYS", conditionValue: 30 },
+  { code: "CS_EXPERT", name: "Computer Science Expert", description: "Answer 25 Computer Science questions correctly.", icon: "Cpu", category: "SUBJECT", xpReward: 150, conditionType: "CATEGORY_CS_CORRECT", conditionValue: 25 },
+  { code: "MATH_MASTER", name: "Mathematics Master", description: "Answer 25 Mathematics questions correctly.", icon: "Calculator", category: "SUBJECT", xpReward: 150, conditionType: "CATEGORY_MATH_CORRECT", conditionValue: 25 },
+  { code: "CYBER_SPECIALIST", name: "Cybersecurity Specialist", description: "Answer 20 Cybersecurity questions correctly.", icon: "Shield", category: "SUBJECT", xpReward: 150, conditionType: "CATEGORY_CYBER_CORRECT", conditionValue: 20 },
+  { code: "COMEBACK_CHAMPION", name: "Comeback Champion", description: "Improve your score by at least 20 percentage points on a retake.", icon: "TrendingUp", category: "GROWTH", xpReward: 100, conditionType: "SCORE_IMPROVEMENT", conditionValue: 20 },
+  { code: "QUIZ_VETERAN", name: "Quiz Veteran", description: "Complete 25 quizzes or examinations.", icon: "Medal", category: "MILESTONE", xpReward: 250, conditionType: "ATTEMPTS_COUNT", conditionValue: 25 },
+  { code: "DAILY_CHALLENGER", name: "Daily Challenger", description: "Complete a Daily Challenge.", icon: "CalendarCheck", category: "CHALLENGE", xpReward: 100, conditionType: "DAILY_CHALLENGE", conditionValue: 1 },
+  { code: "EXAM_EXCELLENCE", name: "Examination Excellence", description: "Pass a formal examination with at least 85%.", icon: "GraduationCap", category: "EXAM", xpReward: 200, conditionType: "EXAM_HIGH_SCORE", conditionValue: 85 },
+  { code: "CONSISTENT_LEARNER", name: "Consistent Learner", description: "Complete 10 quizzes with an average score above 70%.", icon: "CheckCircle2", category: "CONSISTENCY", xpReward: 150, conditionType: "CONSISTENT_PASSES", conditionValue: 10 },
+];

@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+# Next.js
+.next/
+out/
+build/
+*.tsbuildinfo
+
+# Environment
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Logs & runtime
+logs/
+*.log
+npm-debug.log*
+.quizapp-pid
+.quizapp-pids.json
+.quizapp-initialized
+
+# Testing
+coverage/
+playwright-report/
+test-results/
+
+# Backups & uploads
+backups/
+uploads/
+
+# OS
+.DS_Store
+Thumbs.db

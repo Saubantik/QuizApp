@@ -1,0 +1,59 @@
+name: QuizApp CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: quizapp
+          POSTGRES_PASSWORD: quizapp_ci_password
+          POSTGRES_DB: quizapp_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql://quizapp:quizapp_ci_password@localhost:5432/quizapp_ci?schema=public
+      SESSION_SECRET: ci_only_session_secret_value_not_for_production_0123456789
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+      - name: ESLint check
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm run test:unit
+
+      - name: Sync database schema & seed
+        run: |
+          npx prisma db push
+          npm run db:seed
+
+      - name: Production build
+        run: npm run build
