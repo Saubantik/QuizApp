@@ -1,24 +1,29 @@
-# QuizApp Administrator Guide (ADMIN_GUIDE.md)
+# QuizApp Administrator Guide
 
-## 1. Provisioning an Administrator
-Public registration cannot create administrators. Run:
-```bash
-npm run admin:create
-```
-Then sign in at `/login/admin`.
+[&larr; Back to Documentation Hub](../README.md) · [&larr; Main README](../../README.md)
 
-## 2. Managing the Independent Question Bank (`/admin/questions`)
-- Create questions across 33+ categories and 8+ question types (Single Choice, Multiple Choice, True/False, Fill in the Blank, Short Answer, Numerical, Code-Based, Descriptive).
-- Use **Bulk Import JSON** with **Dry-Run Validate** before committing batches (imported records default to `DRAFT` / `PENDING_REVIEW`).
-- Export filtered question sets safely to **CSV**, **XLSX**, or **JSON**.
+## 1. Provisioning & Signing In
+Public registration (`/register`) can never create administrator accounts. Provision an administrator securely via:
+- **`QuizApp.exe`** → option **`[3] Create Administrator Account`**, or
+- Terminal: `npm run admin:create`
 
-## 3. Running Formal Examinations (`/admin/examinations` & `/admin/grading`)
-1. Create an examination, select objective and/or descriptive questions, and configure duration and pass marks.
-2. Learners complete the exam in `/user/examinations`. Results remain hidden while pending grading/publication.
-3. Open **Manual Grading** (`/admin/grading`) to score descriptive responses and leave examiner comments.
-4. Return to **Examinations** and click **Publish Results**. QuizApp notifies all participants and automatically issues QR-verifiable certificates to passing learners.
+Then sign in at **`/login/admin`**. Press **`Ctrl+K`** anywhere inside the console to jump between administrative modules.
 
-## 4. Governance & Operations
-- **User Management (`/admin/users`)**: Search accounts, suspend/reactivate users, and revoke active sessions.
-- **Audit Logs (`/admin/audit-logs`)**: Inspect all recorded administrative actions.
-- **Platform Settings (`/admin/settings`)**: Toggle registration, leaderboards, guest mode, and certificates.
+## 2. Managing the Independent Question Bank (`/admin/questions` & `/admin/categories`)
+- **Categories (`/admin/categories`)**: Organize subjects, toggle active status, and view question/quiz volumes across 33+ academic categories.
+- **Create & Versioned Edit (`/admin/questions`)**: Author questions across Single Choice, Multiple Choice, True/False, Fill in the Blank, Short Answer, Numerical, Code-Based, and Descriptive types. Clicking **Edit** increments the question version (`v2`, `v3`, ...) while preserving historical attempt snapshots.
+- **Bulk Import JSON**: Open **Bulk Import JSON**, run **Dry-Run Validate** first to catch malformed entries, then **Commit Import** (imported items default to `DRAFT` / `PENDING_REVIEW`).
+- **Safe Exports (`/admin/reports` & `/admin/questions`)**: Download formula-injection-safe **CSV**, **XLSX**, or **JSON** archives.
+
+## 3. Running Formal Examinations & Manual Grading
+1. **Create Examination (`/admin/examinations`)**: Select objective and/or descriptive questions, configure duration and passing marks, and activate the examination.
+2. **Manual Grading (`/admin/grading`)**: Score descriptive student responses, add examiner feedback, and record audited grade adjustments (totals recalculate automatically inside a transaction).
+3. **Publish Results (`/admin/examinations`)**: Click **Publish Results**. QuizApp verifies no descriptive answers remain ungraded, unlocks results for learners, sends in-app notifications, awards the `EXAM_EXCELLENCE` badge (for >= 85%), and issues QR-verifiable certificates to passing participants.
+
+## 4. Classrooms, Assignments, Moderation & Governance
+- **Classrooms (`/admin/classrooms`) & Assignments (`/admin/assignments`)**: Create classrooms with unique join codes, link quizzes to assignments with due dates, and automatically notify enrolled learners.
+- **Moderation (`/admin/moderation`)**: Review learner-submitted **Question Reports** and **Approve & Publish** or **Reject** pending **Community Quizzes**.
+- **User Management (`/admin/users`)**: Search accounts, suspend/reactivate users, and revoke active sessions (last active administrator is protected against accidental lockout).
+- **Announcements (`/admin/announcements`)**: Broadcast normal, high, or urgent platform notices.
+- **Platform Settings (`/admin/settings`)**: Toggle registration, guest mode, leaderboards, community quizzes, certificates, and **maintenance mode** (blocks learner logins while retaining admin access).
+- **Audit Logs (`/admin/audit-logs`) & System Health (`/admin/system`)**: Inspect redacted administrative audit trails and verify PostgreSQL/Redis operational health.

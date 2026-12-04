@@ -1,116 +1,362 @@
-# QuizApp — Learn. Challenge. Improve.
+<div align="center">
 
-[![Next.js](https://img.shields.io/badge/Next.js-15-black?logo=next.js)](https://nextjs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?logo=typescript)](https://www.typescriptlang.org/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql)](https://www.postgresql.org/)
-[![Prisma](https://img.shields.io/badge/Prisma-6-2D3748?logo=prisma)](https://www.prisma.io/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4-06B6D4?logo=tailwindcss)](https://tailwindcss.com/)
-[![CI](https://img.shields.io/badge/Tests-Vitest%20%2B%20Playwright-6E9F18)](docs/guides/TESTING.md)
+# QuizApp
 
-**QuizApp** (*Learn. Challenge. Improve.*) is a full-stack intelligent quiz, examination, and learning management system engineered as a secure modular monolith with **Next.js (App Router)**, **React 19**, **Strict TypeScript**, **Tailwind CSS**, **PostgreSQL 16**, **Prisma ORM 6**, **Redis 7**, and **Socket.IO**.
+### *Learn. Challenge. Improve.*
 
-It completely replaces legacy front-end-only Open Trivia DB / `localStorage` quiz apps with an independent database-backed question bank, server-enforced scoring and timers, formal examinations with manual grading, and strictly separated **Learner** and **Administrator** panels.
+**A Full-Stack Intelligent Quiz, Examination, and Learning Management System**
+
+[![Next.js](https://img.shields.io/badge/Next.js-15-000000?style=flat&logo=next.js&logoColor=white)](https://nextjs.org/)
+[![React](https://img.shields.io/badge/React-19-149ECA?style=flat&logo=react&logoColor=white)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?style=flat&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?style=flat&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![Prisma](https://img.shields.io/badge/Prisma-6-2D3748?style=flat&logo=prisma&logoColor=white)](https://www.prisma.io/)
+[![Redis](https://img.shields.io/badge/Redis-7-DC382D?style=flat&logo=redis&logoColor=white)](https://redis.io/)
+[![Socket.IO](https://img.shields.io/badge/Socket.IO-4-010101?style=flat&logo=socket.io&logoColor=white)](https://socket.io/)
+[![Tests](https://img.shields.io/badge/Tests-Vitest%20%2B%20Playwright-6E9F18?style=flat)](docs/guides/TESTING.md)
+
+[Quick Start](#-quick-start) • [Features](#-key-features) • [Architecture](#-system-architecture) • [Project Structure](#-project-structure) • [Documentation Hub](#-documentation-hub) • [Troubleshooting](#-troubleshooting) • [Project Team](#-project-team)
+
+</div>
+
+---
+
+## Table of Contents
+
+1. [Overview](#-overview)
+2. [Key Features](#-key-features)
+3. [System Architecture](#-system-architecture)
+4. [Quick Start](#-quick-start)
+5. [Portals & Routes Cheat Sheet](#-portals--routes-cheat-sheet)
+6. [Project Structure](#-project-structure)
+7. [Environment Variables](#-environment-variables)
+8. [Available Scripts & Commands](#-available-scripts--commands)
+9. [Testing & Quality Assurance](#-testing--quality-assurance)
+10. [Troubleshooting](#-troubleshooting)
+11. [Documentation Hub](#-documentation-hub)
+12. [Project Team](#-project-team)
+
+---
+
+## Overview
+
+**QuizApp** is a complete, production-oriented educational assessment and learning management platform engineered as a **modular monolith** with Next.js App Router, TypeScript (strict), PostgreSQL 16, Prisma ORM, Redis 7, and Socket.IO.
+
+It completely replaces legacy client-only quiz apps that relied on the Open Trivia Database API and browser `localStorage`:
+
+| Legacy Client-Only App | QuizApp Full-Stack Platform |
+|---|---|
+| Open Trivia Database API | **Independent PostgreSQL Question Bank** (33 academic categories, 1,023 validated seed questions, versioned) |
+| Browser `localStorage` | **Normalized PostgreSQL 16 Database** (40+ relational models, transactions, immutable attempt snapshots) |
+| Simulated username login | **Argon2id + HTTP-only DB Sessions + TOTP 2FA + Redis Rate Limiting** |
+| Single unprotected view | **Strictly Separated User Panel (`/user/*`) & Administrator Panel (`/admin/*`)** with server-enforced RBAC |
+| Client-side timers & scores | **Server-Authoritative Deadlines & Exact Centi-Point Scoring Engine** |
+| No exam or classroom workflow | **Scheduled Examinations, Manual Descriptive Grading, Gradebook, Classrooms & Assignments** |
+| Static rule-based bot | **Database-Backed Local Quiz Assistant** (+ optional Ollama / OpenAI-compatible adapter) |
+
+> **Zero Paid APIs Required**: Every core feature — question bank, scoring, analytics, spaced-repetition flashcards, study planner, verifiable QR certificates, and Quiz Assistant — runs 100% locally without external subscriptions.
 
 ---
 
 ## Key Features
 
-### Dual-Panel Architecture & Security
-- **Strictly Separated Portals**: Dedicated **User Panel** (`/user/*`, login at `/login/user`) and **Administrator Panel** (`/admin/*`, login at `/login/admin`) with a portal selector at `/login`.
-- **Hardened Authentication**: Argon2id password hashing (`@node-rs/argon2`), HTTP-only SHA-256 revocable database sessions, Redis distributed rate limiting (with in-memory fallback), password recovery, optional **TOTP Two-Factor Authentication** + hashed recovery codes, and last-admin protection.
-- **Append-Only Audit Logging**: All sensitive administrative actions are logged with automatic credential/token redaction.
+### Learner Panel (`/user/*`)
+- **Personalized Dashboard**: Live KPI stats, XP & level progress bar, learning streak, dismissible onboarding checklist, **Daily Challenge** banner, upcoming examinations, and weak-topic focus cards.
+- **Quiz Discovery & Custom Quiz Builder**: Browse official and approved community quizzes with bookmarks; configure custom quizzes with presets (*Quick Quiz*, *General Practice*, *Exam Preparation*, *Hard Challenge*, *Speed Test*, *Review Mistakes*) and live server pool-count validation.
+- **Multiple Server-Enforced Quiz Modes**: Classic, Practice (immediate feedback & explanations), Examination, Speed Challenge, Survival (3 server-enforced lives), Adaptive, Daily Challenge, Review Mistakes, and Flashcards.
+- **Distraction-Free Gameplay**: Server-synced countdown timer, autosave on every answer, browser refresh recovery, question navigator, flagging, `ArrowLeft`/`ArrowRight` keyboard navigation, **KaTeX mathematical notation**, and dark-styled code blocks.
+- **Detailed Results (`Q&A` & `Stats` Tabs)**: Filter by All/Correct/Incorrect/Unanswered/Flagged, inspect explanations & examiner comments, report problematic questions to moderation, view Recharts category breakdown, and Print/Save PDF.
+- **Formal Examination Portal**: Attempt scheduled exams within permitted windows with strict **unpublished-result isolation** until administrators publish grades.
+- **Analytics, Revision & Study Planner**: Score progression & category accuracy charts (Recharts), evidence-based **Topic Mastery**, **SM-2 spaced-repetition flashcards**, and a **Study Planner** with `.ics` calendar export.
+- **Gamification, Certificates & Community**: 14 automatically evaluated achievements, Personal Learning Goals, Global Leaderboard (ranking points separated from practice XP), **frame-ready printable PDF certificates** with public QR verification (`/verify/[code]`), **Community Quiz Studio**, **Quiz Assistant**, and **Real-Time Multiplayer** (`/user/multiplayer`).
+- **Privacy & Security Controls**: TOTP Two-Factor Authentication (setup, verify, disable + hashed recovery codes), active session revocation, Personal Data JSON Export, and Account Deletion/Anonymization.
 
-### Independent PostgreSQL Question Bank (Zero External Trivia APIs)
-- **33 Academic Categories** and **1,023 unique, validated seed questions** out of the box (idempotent seeding).
-- Supports **Single Choice**, **Multiple Choice**, **True/False**, **Fill in the Blank**, **Short Answer**, **Numerical** (with tolerance), **Matching**, **Ordering**, **Code-Based**, **Mathematical (KaTeX)**, and **Descriptive** questions.
-- **Version History**, publication workflow, **Dry-Run Bulk JSON Import**, and formula-injection-safe **CSV / XLSX / JSON Exports**.
+### Administrator Panel (`/admin/*`)
+- **Live Administrator Dashboard**: Real-time PostgreSQL KPIs and recent append-only audit log activity.
+- **Independent Question Bank**: Create, inline-edit (with automatic `QuestionVersion` history), publish/unpublish across 33 categories and 12 question types; **Bulk JSON Import** with dry-run validation; formula-injection-safe **CSV / XLSX / JSON Exports**.
+- **Official Quizzes & Examinations**: Schedule timed examinations combining objective and descriptive questions, monitor participation, and publish results (auto-notifying participants and issuing eligible QR certificates).
+- **Manual Grading & Gradebook**: Dedicated queue for descriptive responses with partial marks, examiner feedback, audited grade corrections, and automatic score recalculation.
+- **Classrooms & Assignments**: Create classrooms with joining codes, publish announcements, and assign quizzes with due dates and attempt limits.
+- **Moderation, Announcements, Audit Logs & System Health**: Resolve question reports, approve/reject community quizzes, broadcast announcements, toggle platform settings (including maintenance mode), inspect redacted audit logs, and monitor PostgreSQL/Redis diagnostics.
 
-### Quizzes, Formal Examinations & Server-Side Scoring
-- **Unified Server-Side Scoring Engine**: Exact centi-point integer arithmetic (no floating-point rounding drift), negative marking, partial credit, accepted text aliases, and immutable attempt snapshots.
-- **Quiz Modes**: Classic, Practice (immediate feedback), Examination, Speed Challenge, Survival (3 server-enforced lives), Adaptive, Daily Challenge, Review Mistakes, and Flashcards.
-- **Formal Examination System**: Scheduled availability windows, server-enforced deadlines, refresh recovery, **Manual Grading & Gradebook** for descriptive answers, audited grade corrections, and strict **unpublished-result isolation** until an administrator publishes results.
+---
 
-### Learning, Analytics, Community & Multiplayer
-- **Detailed Results**: Modern **Q&A Review Tab** (filters, explanations, report-question button) and **Stats Tab** (Recharts category breakdown, Print/PDF).
-- **Analytics & History**: Persistent score history with CSV export, Recharts score progression & category accuracy charts, and evidence-based **Topic Mastery**.
-- **Revision & Study Planner**: SM-2 spaced-repetition flashcards and Study Planner with **`.ics` calendar export**.
-- **Gamification & Certificates**: XP, progressive levels, learning streaks, 14 achievements, Personal Learning Goals, Daily Challenge banner, and **frame-ready printable PDF certificates** with public QR verification (`/verify/[code]`).
-- **Intelligent Quiz Assistant**: Local-first database-backed assistant with multi-conversation persistence (zero paid AI keys required; optional Ollama / OpenAI-compatible adapter included).
-- **Classrooms, Community Quizzes & Real-Time Multiplayer**: Classroom joining codes, assignments, moderated Community Quiz Studio, `Ctrl+K` Command Palette, and an authenticated Socket.IO multiplayer server (`/user/multiplayer`).
+## System Architecture
+
+```mermaid
+flowchart LR
+    Browser["Browser (Desktop / Mobile / Light & Dark)"] --> NextApp["Next.js 15 App Router (:3000)"]
+    Browser -.->|"WebSocket (Cookie Auth)"| RT["Socket.IO Realtime Server (:4001)"]
+
+    subgraph NextApp
+        Public["Public Website & Certificate Verify"]
+        Portals["Dual Auth Portals (/login/user, /login/admin)"]
+        UserPanel["User Panel (/user/*)"]
+        AdminPanel["Admin Panel (/admin/*)"]
+        REST["Zod-Validated REST API (/api/*)"]
+        Engines["Domain Engines (Scoring, Adaptive, SM-2, Assistant, Audit)"]
+    end
+
+    REST --> Engines
+    Engines --> Prisma["Prisma ORM 6"]
+    RT --> Prisma
+    Prisma --> PG[("PostgreSQL 16")]
+    Engines --> Redis[("Redis 7 Rate Limiter")]
+```
+
+Read the full architectural walkthrough and sequence/state diagrams in **[docs/architecture/ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md)**.
 
 ---
 
 ## Quick Start
 
-### Option 1 — Easiest (Windows One-Click Launcher)
-Double-click **`QuizApp.exe`** in the project root to open the unified control console:
-- **`[1]`** Start QuizApp (Docker Desktop + PostgreSQL + Redis + Web App + Multiplayer) & open browser
-- **`[2]`** Stop QuizApp cleanly (preserves database volumes)
-- **`[3]`** Create Administrator account securely
-- **`[5]`** Check System Health (`/api/health`)
-- **`[6]`** Backup PostgreSQL database
-- **`[7]`** Seed University Demo dataset
-- **`[8]`** Rebuild Production App
+### Prerequisites
+- **Node.js** `v20+` (`node -v`)
+- **npm** `v10+` (`npm -v`)
+- **Docker Desktop** (for PostgreSQL 16 & Redis 7) — *or a local PostgreSQL 16 instance*
+
+---
+
+### Option 1 — Easiest on Windows: One-Click `QuizApp.exe`
+
+Double-click **`QuizApp.exe`** in the project root folder. It opens a single interactive control console:
+
+```text
+============================================================
+          QuizApp — Control Launcher (v1.0.0)
+          Learn. Challenge. Improve.
+============================================================
+  Status: Web [STOPPED] | Realtime [STOPPED] | Docker [ON]
+------------------------------------------------------------
+  [1] Start QuizApp & Open Browser
+  [2] Stop QuizApp Cleanly (preserves database)
+  [3] Create Administrator Account
+  [4] Open QuizApp in Browser
+  [5] Check System Health
+  [6] Backup Database (PostgreSQL SQL dump)
+  [7] Seed University Demo Data (classroom, exam, demo users)
+  [8] Rebuild Production App (npm run build)
+  [0] Exit Launcher
+============================================================
+```
+
+- First launch automatically creates `.env`, starts Docker Desktop + PostgreSQL + Redis, syncs the Prisma schema, seeds all **1,023 questions**, launches both the Web (`:3000`) and Multiplayer (`:4001`) servers, and opens **`http://localhost:3000`**.
+- CLI flags are also supported: `QuizApp.exe --start`, `QuizApp.exe --stop`, `QuizApp.exe --admin`.
+
+---
 
 ### Option 2 — Cross-Platform CLI (Windows / macOS / Linux)
-Prerequisites: **Node.js 20+**, **npm 10+**, and **Docker** (or local PostgreSQL 16).
 
 ```bash
-# 1. Configure environment variables
+# 1. Clone the repository
+git clone https://github.com/Saubantik/QuizApp.git
+cd QuizApp
+
+# 2. Create local environment file
 cp .env.example .env
 
-# 2. Install dependencies
+# 3. Install dependencies
 npm install
 
-# 3. Start PostgreSQL 16 & Redis 7
+# 4. Start PostgreSQL 16 & Redis 7
 docker compose --profile full up -d postgres redis
 
-# 4. Generate Prisma client, push schema, and seed 1,023 questions
+# 5. Generate Prisma client, sync schema & seed 1,023 questions
 npm run db:generate
 npm run db:push
 npm run db:seed
 
-# 5. Create your first Administrator securely
+# 6. Create your first Administrator account securely
 npm run admin:create
 
-# 6. Start the web app (and optionally the multiplayer server)
+# 7. Start the application (and optional multiplayer server)
 npm run dev
-# Optional: npm run realtime:dev
+# In a second terminal (optional, for /user/multiplayer):
+npm run realtime:dev
 ```
 
 ---
 
-## Available npm Scripts
+### Option 3 — Production Docker Image
 
-| Command | Description |
-|---|---|
-| `npm run launch` | Run the unified interactive QuizApp launcher |
-| `npm run dev` / `npm run build` / `npm run start` | Development server, production build, production server |
-| `npm run realtime:dev` | Start authenticated Socket.IO multiplayer server (`:4001`) |
-| `npm run typecheck` / `npm run lint` | Strict TypeScript & ESLint verification |
-| `npm run test:unit` | Run Vitest unit & security regression test suites |
-| `npm run test:integration` | Run live full-stack E2E integration tests |
-| `npm run test:e2e` | Run Playwright browser E2E suite |
-| `npm run db:push` / `npm run db:seed` | Sync PostgreSQL schema & idempotently seed question bank |
-| `npm run admin:create` | Secure CLI administrator provisioning |
-| `npm run demo:seed` | Seed university demonstration data (disabled in production) |
-| `npm run db:backup` / `npm run db:restore` | PostgreSQL backup & confirmed restore |
-| `npm run health:check` | Verify live `/api/health` and database connectivity |
+```bash
+docker build -t quizapp:1.0.0 .
+```
+See **[docs/guides/DEPLOYMENT.md](docs/guides/DEPLOYMENT.md)** for full production reverse-proxy, TLS, and environment configuration.
 
 ---
 
-## Documentation
+## Portals & Routes Cheat Sheet
 
-- **Architecture & Technical**: [Architecture & Mermaid Diagrams](docs/architecture/ARCHITECTURE.md) · [Database Design](docs/architecture/DATABASE.md) · [REST API & OpenAPI](docs/architecture/API.md) · [Security Architecture](docs/architecture/SECURITY.md)
-- **Guides**: [University Demo Guide](docs/guides/DEMO_GUIDE.md) · [Administrator Guide](docs/guides/ADMIN_GUIDE.md) · [User Guide](docs/guides/USER_GUIDE.md) · [Deployment Guide](docs/guides/DEPLOYMENT.md) · [Testing Guide](docs/guides/TESTING.md) · [Backup & Recovery](docs/guides/BACKUP_RECOVERY.md) · [Known Limitations](docs/guides/KNOWN_LIMITATIONS.md)
-- **Academic Project Report**: [Final-Year Project Report](docs/academic/FINAL_YEAR_REPORT.md) · [Synopsis](docs/academic/SYNOPSIS.md) · [Viva Preparation Guide](docs/academic/VIVA_PREPARATION.md)
-- **Project Tracking**: [Feature Matrix](FEATURE_MATRIX.md) · [Task Checklist](TASKS.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
+| URL | Audience | Description |
+|---|---|---|
+| `/` | Public | Landing page with real PostgreSQL metrics & architecture overview |
+| `/login` | Public | Dual-portal selector (User Portal vs Administrator Portal) |
+| `/login/user` | Learners | Dedicated Learner sign-in |
+| `/register` | Learners | Public Learner registration (`USER` role strictly enforced) |
+| `/login/admin` | Admins | Dedicated Administrator sign-in (audited) |
+| `/verify` & `/verify/[code]` | Public | Certificate authenticity & revocation verification |
+| `/user/dashboard` | Learners | Learner Panel home (press **`Ctrl+K`** anywhere to quick-jump) |
+| `/admin/dashboard` | Admins | Administrator Console home (press **`Ctrl+K`** anywhere to quick-jump) |
+| `/api/health` | Ops | Live liveness & PostgreSQL/Redis readiness JSON |
+| `/api/openapi` | Developers | Machine-readable OpenAPI 3.1 REST API specification |
+
+---
+
+## Project Structure
+
+```text
+QuizApp/
+├── QuizApp.exe                 # Native Windows unified control launcher
+├── prisma/
+│   ├── schema.prisma           # 40+ normalized PostgreSQL models & enums
+│   ├── seed.ts                 # Idempotent database seeder
+│   └── seed-data/              # 33 categories, 14 achievements, 1,023 validated questions
+├── server/
+│   └── realtime.ts             # Authenticated Socket.IO multiplayer server (:4001)
+├── scripts/
+│   ├── launcher.mjs            # Cross-platform launcher orchestrator
+│   ├── QuizAppLauncher.cs      # C# wrapper compiled into QuizApp.exe
+│   ├── admin-create.ts         # Secure CLI admin creation (`npm run admin:create`)
+│   ├── demo-seed.ts            # University demonstration dataset (`npm run demo:seed`)
+│   ├── db-backup.mjs           # PostgreSQL backup (`npm run db:backup`)
+│   ├── db-restore.mjs          # Confirmed PostgreSQL restore (`npm run db:restore`)
+│   └── health-check.mjs        # Live health verification (`npm run health:check`)
+├── src/
+│   ├── app/
+│   │   ├── (public)/           # /about, /faq, /contact, /privacy, /terms, /verify
+│   │   ├── (auth)/             # /login, /login/user, /login/admin, /register, password recovery
+│   │   ├── user/               # 19 protected Learner Panel pages
+│   │   ├── admin/              # 16 protected Administrator Console pages
+│   │   └── api/                # 48 validated REST API route handlers
+│   ├── components/             # Design-system primitives, shells, Command Palette, KaTeX, charts
+│   └── lib/
+│       ├── auth/               # Argon2id, HTTP-only DB sessions, RBAC guards, Redis rate limiter, TOTP 2FA
+│       ├── scoring/            # Exact centi-point server-side scoring engine
+│       ├── quiz-engine/        # Fisher-Yates shuffle, adaptive ladder, SM-2, atomic finalization
+│       ├── assistant/          # Local DB-backed Quiz Assistant + optional Ollama/OpenAI adapter
+│       ├── audit/              # Append-only redacted audit logger
+│       ├── export/             # Formula-safe CSV/XLSX & ICS calendar builders
+│       └── validation/         # Centralized Zod schemas
+├── tests/
+│   ├── unit/                   # Vitest unit & security regression tests (22 tests)
+│   ├── integration/            # Live full-stack E2E API & security suite
+│   └── e2e/                    # Playwright browser E2E specs
+├── docs/                       # Architecture, Guides, Academic Report, Viva Prep, CI template
+├── docker-compose.yml          # PostgreSQL 16 + optional Redis 7 & Mailpit
+├── Dockerfile                  # Multi-stage production container build
+└── .env.example                # Documented environment template
+```
+
+---
+
+## Environment Variables
+
+Copy `.env.example` to `.env` before running locally (never commit `.env`):
+
+| Variable | Required | Default / Purpose |
+|---|---|---|
+| `DATABASE_URL` | **Yes** | PostgreSQL connection string (`postgresql://quizapp:...@localhost:5432/quizapp`) |
+| `SESSION_SECRET` | **Yes** | Random 64-character hex secret in production |
+| `NEXT_PUBLIC_APP_URL` | Yes | Base URL (default `http://localhost:3000`) |
+| `REDIS_URL` | Optional | `redis://localhost:6379` for distributed rate limiting (falls back to in-memory if unset) |
+| `SMTP_HOST`, `SMTP_PORT` | Optional | Mailpit (`localhost:1025`) or production SMTP for password recovery emails |
+| `AI_PROVIDER`, `AI_MODEL` | Optional | `ollama` (with `OLLAMA_BASE_URL`) or `openai` (with `AI_API_KEY`); local assistant works offline when blank |
+| `ALLOW_DEMO_SEED` | Dev only | Set `true` locally with `DEMO_ADMIN_PASSWORD` and `DEMO_USER_PASSWORD` to run `npm run demo:seed` |
+
+---
+
+## Available Scripts & Commands
+
+| Command | Description |
+|---|---|
+| `npm run launch` | Open the interactive QuizApp Control Launcher |
+| `npm run dev` | Start Next.js development server (`http://localhost:3000`) |
+| `npm run build` / `npm run start` | Build and run the optimized production server |
+| `npm run realtime:dev` | Start authenticated Socket.IO multiplayer server (`http://localhost:4001`) |
+| `npm run typecheck` | Run strict TypeScript check (`tsc --noEmit`) |
+| `npm run lint` | Run ESLint static analysis |
+| `npm run test:unit` | Run Vitest unit & security regression test suites |
+| `npm run test:integration` | Run live full-stack E2E integration tests (requires running app + DB) |
+| `npm run test:e2e` | Run Playwright browser tests |
+| `npm run db:generate` / `npm run db:push` | Generate Prisma Client and sync PostgreSQL schema |
+| `npm run db:seed` | Idempotently seed 33 categories, 14 achievements, official quizzes & 1,023 questions |
+| `npm run admin:create` | Securely create an Administrator account via CLI |
+| `npm run demo:seed` | Seed university demonstration classroom, examination & demo accounts (dev only) |
+| `npm run db:backup` / `npm run db:restore` | Create or restore PostgreSQL SQL backups |
+| `npm run health:check` | Check `/api/health` and PostgreSQL/Redis readiness |
+
+---
+
+## Testing & Quality Assurance
+
+Run all static and automated verification checks:
+
+```bash
+npm run typecheck        # Strict TypeScript (0 errors)
+npm run lint             # ESLint (0 warnings/errors)
+npm run test:unit        # 4 test files, 22 unit & security regression tests
+npm run build            # Full production build across 100 routes & APIs
+```
+
+To verify the live stack end-to-end (after starting QuizApp via `QuizApp.exe`):
+
+```bash
+npm run health:check
+npm run test:integration
+```
+
+See **[docs/guides/TESTING.md](docs/guides/TESTING.md)** for full details and **[docs/ci-workflow.yml](docs/ci-workflow.yml)** for the GitHub Actions CI pipeline template.
+
+---
+
+## Troubleshooting
+
+<details>
+<summary><strong>Docker Desktop is not running / database connection refused</strong></summary>
+
+1. Launch **Docker Desktop** and wait until it shows *Engine running* (or double-click `QuizApp.exe`, which starts Docker Desktop automatically).
+2. Run `docker compose --profile full up -d postgres redis`.
+3. Verify connectivity with `npm run health:check`.
+</details>
+
+<details>
+<summary><strong>Port 3000 or 4001 is already in use</strong></summary>
+
+Run `QuizApp.exe --stop` (or select **`[2]`** inside `QuizApp.exe`). It safely terminates only QuizApp-owned Node processes on ports `3000` and `4001` without affecting unrelated applications.
+</details>
+
+<details>
+<summary><strong>Cannot sign in to `/login/admin`</strong></summary>
+
+Public registration (`/register`) always creates `USER` accounts. Provision an administrator account first via `QuizApp.exe` option **`[3]`** or `npm run admin:create`.
+</details>
+
+<details>
+<summary><strong>Re-seeding the Question Bank safely</strong></summary>
+
+`npm run db:seed` is **idempotent** — running it again skips existing question codes and never overwrites user-generated data or attempts.
+</details>
+
+---
+
+## Documentation Hub
+
+Browse the organized index in **[docs/README.md](docs/README.md)** or jump straight to a guide:
+
+| Category | Documents |
+|---|---|
+| **Architecture & Specs** | [System Architecture & Diagrams](docs/architecture/ARCHITECTURE.md) · [Database & ER Diagram](docs/architecture/DATABASE.md) · [REST API Reference](docs/architecture/API.md) · [Security Architecture](docs/architecture/SECURITY.md) |
+| **User & Admin Guides** | [User Guide](docs/guides/USER_GUIDE.md) · [Administrator Guide](docs/guides/ADMIN_GUIDE.md) · [University Demo Guide (5-Min Script)](docs/guides/DEMO_GUIDE.md) |
+| **Operations & QA** | [Deployment Guide](docs/guides/DEPLOYMENT.md) · [Testing Guide](docs/guides/TESTING.md) · [Backup & Recovery](docs/guides/BACKUP_RECOVERY.md) · [Known Limitations](docs/guides/KNOWN_LIMITATIONS.md) · [CI Workflow Template](docs/ci-workflow.yml) |
+| **Academic Deliverables** | [Final-Year Project Report](docs/academic/FINAL_YEAR_REPORT.md) · [Project Synopsis](docs/academic/SYNOPSIS.md) · [Viva Preparation Guide](docs/academic/VIVA_PREPARATION.md) |
+| **Project Tracking** | [Feature Acceptance Matrix](FEATURE_MATRIX.md) · [Implementation Checklist](TASKS.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) |
 
 ---
 
 ## Project Team
 
-QuizApp was designed and developed by:
+QuizApp was designed and developed as a university final-year engineering project by:
 
 - **Saubantik Das**
 - **Avidan Gilbert**
