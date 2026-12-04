@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="src/app/icon.png" alt="QuizApp Icon" width="88" height="88" />
+
 # QuizApp
 
 ### *Learn. Challenge. Improve.*
