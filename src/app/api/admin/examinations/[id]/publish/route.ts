@@ -98,6 +98,25 @@ export async function POST(
             });
           }
         }
+
+        // Unlock EXAM_EXCELLENCE achievement for >= 85% published examination scores
+        if (att.passed && Number(att.percentage) >= 85) {
+          const examAch = await tx.achievement.findUnique({ where: { code: "EXAM_EXCELLENCE" } });
+          if (examAch) {
+            const already = await tx.userAchievement.findUnique({
+              where: { userId_achievementId: { userId: att.userId, achievementId: examAch.id } },
+            });
+            if (!already) {
+              await tx.userAchievement.create({
+                data: { userId: att.userId, achievementId: examAch.id },
+              });
+              await tx.user.update({
+                where: { id: att.userId },
+                data: { xp: { increment: examAch.xpReward } },
+              });
+            }
+          }
+        }
       }
     });
 

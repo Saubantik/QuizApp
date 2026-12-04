@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db/prisma";
 import { requireUserPage } from "@/lib/auth/session";
+import { StartAssignmentButton } from "@/components/quiz/StartAssignmentButton";
 import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/primitives";
 
 export const dynamic = "force-dynamic";
@@ -63,13 +64,19 @@ export default async function UserAssignmentsPage() {
                 </CardHeader>
                 <CardContent className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
                   <span>{a.instructions ?? "Complete the associated assessment before the deadline."}</span>
-                  {a.quiz ? (
+                  {sub?.attemptId ? (
                     <Link
-                      href="/user/quizzes"
+                      href={`/user/results/${sub.attemptId}`}
                       className="font-medium text-primary hover:underline"
                     >
-                      Linked Quiz: {a.quiz.title} &rarr;
+                      View Submission Result &rarr;
                     </Link>
+                  ) : a.quiz ? (
+                    <StartAssignmentButton
+                      quizId={a.quiz.id}
+                      assignmentId={a.id}
+                      disabled={overdue && !a.allowLate}
+                    />
                   ) : null}
                 </CardContent>
               </Card>

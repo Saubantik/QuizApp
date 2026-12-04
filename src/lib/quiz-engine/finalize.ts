@@ -138,6 +138,18 @@ export async function finalizeAttemptServerSide(
       timeLimitSec: config.timeLimitSec ?? 0,
     });
 
+    // Add Daily Challenge bonus XP when completing a scheduled daily challenge
+    let dailyBonusXp = 0;
+    if (attempt.dailyChallengeId) {
+      const dc = await tx.dailyChallenge.findUnique({
+        where: { id: attempt.dailyChallengeId },
+        select: { xpReward: true },
+      });
+      dailyBonusXp = dc?.xpReward ?? 100;
+    }
+
+    const totalAttemptXp = rewards.xp + dailyBonusXp;
+
     const updatedAttempt = await tx.attempt.update({
       where: { id: attempt.id },
       data: {
@@ -156,50 +168,12 @@ export async function finalizeAttemptServerSide(
         passed: summary.passed,
         grade: summary.grade,
         timeSpentSec,
-        xpAwarded: rewards.xp,
+        xpAwarded: totalAttemptXp,
         rankingPointsDelta: rewards.rankingPoints,
       },
     });
 
-    // Update user XP, Level, Ranking Points & Learning Streak
-    const nextXp = attempt.user.xp + rewards.xp;
-    const levelInfo = computeLevelFromXp(nextXp);
-
-    const todayStr = now.toISOString().slice(0, 10);
-    const lastStr = attempt.user.lastActivityDate?.toISOString().slice(0, 10);
-    const yesterdayStr = new Date(now.getTime() - 86400000).toISOString().slice(0, 10);
-
-    let nextStreak = attempt.user.currentStreak;
-    if (lastStr !== todayStr) {
-      nextStreak = lastStr === yesterdayStr ? attempt.user.currentStreak + 1 : 1;
-    }
-    const longestStreak = Math.max(attempt.user.longestStreak, nextStreak);
-
-    await tx.user.update({
-      where: { id: attempt.userId },
-      data: {
-        xp: nextXp,
-        level: levelInfo.level,
-        rankingPoints: { increment: rewards.rankingPoints },
-        currentStreak: nextStreak,
-        longestStreak,
-        lastActivityDate: now,
-      },
-    });
-
-    if (rewards.xp > 0) {
-      await tx.xpTransaction.create({
-        data: {
-          userId: attempt.userId,
-          amount: rewards.xp,
-          reason: `Completed ${attempt.title}`,
-          referenceType: "ATTEMPT",
-          referenceId: attempt.id,
-        },
-      });
-    }
-
-    // Update Topic Mastery (only for non-exam attempts so unpublished exams do not leak)
+    // Update Topic Mastery first (only for non-exam attempts so unpublished exams do not leak)
     if (!isExam) {
       const catBuckets = new Map<string, { answered: number; correct: number }>();
       for (const item of gradedItems) {
@@ -243,18 +217,62 @@ export async function finalizeAttemptServerSide(
       }
     }
 
-    // Unlock basic achievements idempotently
-    const completedTotal = await tx.attempt.count({
-      where: { userId: attempt.userId, status: { in: ["GRADED", "PUBLISHED"] } },
-    });
+    // Compute updated learning streak
+    const todayStr = now.toISOString().slice(0, 10);
+    const lastStr = attempt.user.lastActivityDate?.toISOString().slice(0, 10);
+    const yesterdayStr = new Date(now.getTime() - 86400000).toISOString().slice(0, 10);
+
+    let nextStreak = attempt.user.currentStreak;
+    if (lastStr !== todayStr) {
+      nextStreak = lastStr === yesterdayStr ? attempt.user.currentStreak + 1 : 1;
+    }
+    const longestStreak = Math.max(attempt.user.longestStreak, nextStreak);
+
+    // Evaluate all eligible achievements idempotently
+    const [completedAgg, distinctCategories, masteriesWithSlug] = await Promise.all([
+      tx.attempt.aggregate({
+        where: { userId: attempt.userId, status: { in: ["GRADED", "PUBLISHED"] } },
+        _count: { id: true },
+        _avg: { percentage: true },
+      }),
+      tx.topicMastery.count({ where: { userId: attempt.userId } }),
+      tx.topicMastery.findMany({
+        where: { userId: attempt.userId },
+        include: { category: { select: { slug: true } } },
+      }),
+    ]);
+
+    const completedTotal = completedAgg._count.id;
+    const avgOverall = Number(completedAgg._avg.percentage ?? 0);
+    const correctBySlug = new Map(
+      masteriesWithSlug.map((m) => [m.category.slug, m.totalCorrect])
+    );
+
     const candidateCodes: string[] = [];
     if (completedTotal >= 1) candidateCodes.push("FIRST_QUIZ");
     if (completedTotal >= 25) candidateCodes.push("QUIZ_VETERAN");
+    if (completedTotal >= 10 && avgOverall >= 70) candidateCodes.push("CONSISTENT_LEARNER");
+    if (distinctCategories >= 5) candidateCodes.push("KNOWLEDGE_EXPLORER");
+    if (nextStreak >= 7) candidateCodes.push("SEVEN_DAY_STREAK");
+    if (nextStreak >= 30) candidateCodes.push("THIRTY_DAY_STREAK");
+    if (attempt.dailyChallengeId) candidateCodes.push("DAILY_CHALLENGER");
     if (!isExam && summary.totalQuestions >= 5 && summary.percentage === 100) {
       candidateCodes.push("PERFECT_SCORE");
     }
-    if (nextStreak >= 7) candidateCodes.push("SEVEN_DAY_STREAK");
+    if (
+      !isExam &&
+      summary.passed &&
+      config.timeLimitSec &&
+      config.timeLimitSec > 0 &&
+      timeSpentSec < config.timeLimitSec * 0.5
+    ) {
+      candidateCodes.push("QUICK_THINKER");
+    }
+    if ((correctBySlug.get("computer-science") ?? 0) >= 25) candidateCodes.push("CS_EXPERT");
+    if ((correctBySlug.get("mathematics") ?? 0) >= 25) candidateCodes.push("MATH_MASTER");
+    if ((correctBySlug.get("cybersecurity") ?? 0) >= 20) candidateCodes.push("CYBER_SPECIALIST");
 
+    let achievementBonusXp = 0;
     if (candidateCodes.length > 0) {
       const achs = await tx.achievement.findMany({
         where: { code: { in: candidateCodes } },
@@ -267,6 +285,7 @@ export async function finalizeAttemptServerSide(
           await tx.userAchievement.create({
             data: { userId: attempt.userId, achievementId: ach.id },
           });
+          achievementBonusXp += ach.xpReward;
           await tx.notification.upsert({
             where: { dedupeKey: `ach-${ach.code}-${attempt.userId}` },
             update: {},
@@ -274,13 +293,42 @@ export async function finalizeAttemptServerSide(
               userId: attempt.userId,
               type: NotificationType.ACHIEVEMENT,
               title: `Achievement Unlocked: ${ach.name}`,
-              message: ach.description,
+              message: `${ach.description} (+${ach.xpReward} XP)`,
               linkUrl: "/user/achievements",
               dedupeKey: `ach-${ach.code}-${attempt.userId}`,
             },
           });
         }
       }
+    }
+
+    // Update user XP, Level, Ranking Points & Learning Streak atomically
+    const totalXpGain = totalAttemptXp + achievementBonusXp;
+    const nextXp = attempt.user.xp + totalXpGain;
+    const levelInfo = computeLevelFromXp(nextXp);
+
+    await tx.user.update({
+      where: { id: attempt.userId },
+      data: {
+        xp: nextXp,
+        level: levelInfo.level,
+        rankingPoints: { increment: rewards.rankingPoints },
+        currentStreak: nextStreak,
+        longestStreak,
+        lastActivityDate: now,
+      },
+    });
+
+    if (totalXpGain > 0) {
+      await tx.xpTransaction.create({
+        data: {
+          userId: attempt.userId,
+          amount: totalXpGain,
+          reason: `Completed ${attempt.title}`,
+          referenceType: "ATTEMPT",
+          referenceId: attempt.id,
+        },
+      });
     }
 
     // Issue certificate for high-scoring official quizzes (>= 70%)

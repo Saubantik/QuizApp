@@ -114,6 +114,42 @@ export default function QuizPlayPage() {
     return () => clearInterval(timer);
   }, [remainingSec, handleSubmit]);
 
+  // Accessible keyboard shortcuts (ArrowLeft / ArrowRight when not typing in an input)
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const tag = (e.target as HTMLElement | null)?.tagName?.toLowerCase();
+      if (tag === "input" || tag === "textarea" || tag === "select") return;
+      if (e.key === "ArrowRight") {
+        setCurrentIndex((i) => Math.min(questions.length - 1, i + 1));
+        setShowHint(false);
+        setPracticeFeedback(null);
+      } else if (e.key === "ArrowLeft") {
+        setCurrentIndex((i) => Math.max(0, i - 1));
+        setShowHint(false);
+        setPracticeFeedback(null);
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [questions.length]);
+
+  // Transparent focus-loss logging for formal examinations (disclosed, never auto-penalizes)
+  useEffect(() => {
+    if (!attempt || attempt.mode !== "EXAMINATION") return;
+    function onVisibilityChange() {
+      const activeQ = questions[currentIndex];
+      if (document.hidden && activeQ) {
+        void fetch(`/api/attempts/${attemptId}/answer`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ attemptQuestionId: activeQ.id, focusLossIncrement: 1 }),
+        });
+      }
+    }
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", onVisibilityChange);
+  }, [attempt, attemptId, currentIndex, questions]);
+
   const currentQ = questions[currentIndex];
 
   async function saveAnswer(qId: string, selectedAnswer: unknown, checkAnswer = false) {

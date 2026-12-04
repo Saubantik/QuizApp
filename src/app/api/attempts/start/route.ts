@@ -167,6 +167,32 @@ export async function POST(req: NextRequest) {
         }
       }
 
+      // If starting via an assignment, enforce classroom membership, deadline, and maxAttempts
+      const assignmentId = typeof body.assignmentId === "string" ? body.assignmentId : null;
+      if (assignmentId) {
+        const assignment = await prisma.assignment.findUnique({
+          where: { id: assignmentId },
+          include: {
+            classroom: { include: { members: { where: { userId: user.id } } } },
+          },
+        });
+        if (!assignment || !assignment.isPublished) {
+          throw new AppError("Assignment not found or not published.", 404, "ASSIGNMENT_NOT_FOUND");
+        }
+        if (assignment.classroom.members.length === 0) {
+          throw new AppError("You must join the classroom before attempting this assignment.", 403, "NOT_ENROLLED");
+        }
+        if (!assignment.allowLate && assignment.dueAt < new Date()) {
+          throw new AppError("This assignment deadline has passed and late submissions are disabled.", 403, "ASSIGNMENT_OVERDUE");
+        }
+        const usedAttempts = await prisma.attempt.count({
+          where: { userId: user.id, assignmentId: assignment.id },
+        });
+        if (usedAttempts >= assignment.maxAttempts) {
+          throw new AppError("Maximum assignment attempts reached.", 403, "MAX_ATTEMPTS");
+        }
+      }
+
       let selectedQuestions = quiz.quizQuestions.map((qq) => qq.question);
       if (selectedQuestions.length === 0) {
         const pool = await prisma.question.findMany({

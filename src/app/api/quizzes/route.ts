@@ -5,8 +5,12 @@ export async function GET() {
   const requestId = createRequestId();
   try {
     const quizzes = await prisma.quiz.findMany({
-      where: { publicationStatus: "PUBLISHED", isPublic: true },
-      orderBy: { createdAt: "desc" },
+      where: {
+        publicationStatus: "PUBLISHED",
+        isPublic: true,
+        moderationStatus: "APPROVED",
+      },
+      orderBy: [{ isOfficial: "desc" }, { createdAt: "desc" }],
       include: {
         category: { select: { id: true, name: true } },
         _count: { select: { attempts: true } },

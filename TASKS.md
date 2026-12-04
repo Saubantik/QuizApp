@@ -3,63 +3,52 @@
 Status legend: `[ ]` Not started · `[/]` In progress · `[x]` Implemented · `[v]` Verified
 
 ## Phase 1 — Foundation
-- [v] Inspect workspace and local environment (Node v20.11.1, npm 10.2.4, Git, Docker)
-- [v] Initialize Git repository (`main`)
+- [v] Inspect workspace and local environment (Node v20.11.1, npm 10.2.4, Git, Docker Desktop)
+- [v] Initialize Git repository (`main`) and publish to GitHub (`https://github.com/Saubantik/QuizApp`)
 - [v] Create `AGENTS.md`, `TASKS.md`, `FEATURE_MATRIX.md`, `.env.example`
-- [v] Initialize Next.js 15 (patched 15.5.x) + Strict TypeScript + Tailwind CSS + Prisma 6 + Zod + Recharts + Lucide + Vitest + Playwright
-- [v] Establish design system tokens, Light/Dark/System themes, and reusable UI primitives
-- [v] Configure PostgreSQL + Prisma schema (`prisma/schema.prisma`) & generate Prisma client
+- [v] Initialize Next.js 15 + Strict TypeScript + Tailwind CSS + Prisma 6 + Zod + Recharts + KaTeX + Socket.IO + Redis + Vitest + Playwright
+- [v] Establish design system tokens, Light/Dark/System themes, Command Palette (`Ctrl+K`), and reusable UI primitives
+- [v] Sync PostgreSQL 16 schema (`prisma/schema.prisma`) & verify live seeding
 - [v] Build public website (`/`, `/about`, `/faq`, `/contact`, `/privacy`, `/terms`, `/verify`, `/verify/[code]`)
 - [v] Build separate User Panel (`/user/*`) and Admin Panel (`/admin/*`) shells
 
 ## Phase 2 — Authentication & Authorization
-- [v] Argon2id password hashing + DB-backed HTTP-only cookie sessions + rate limiting
-- [x] Login portal selector (`/login`), User Login (`/login/user`), Admin Login (`/login/admin`), Registration (`/register`)
-- [x] Password recovery (`/forgot-password`, `/reset-password`) + active session management & revocation
-- [x] Secure CLI administrator creation (`npm run admin:create`)
-- [x] Server-side RBAC guards (`requireUserPage`, `requireAdminPage`, `requireApiAdmin`) + last-admin protection
-- [v] Optional TOTP 2FA setup, verification & hashed recovery codes
+- [v] Argon2id password hashing + DB-backed HTTP-only cookie sessions + Redis distributed rate limiting
+- [v] Login portal selector (`/login`), User Login (`/login/user`), Admin Login (`/login/admin`), Registration (`/register`)
+- [v] Maintenance mode enforcement, password recovery, active session revocation
+- [v] Secure CLI & `QuizApp.exe` administrator creation (`npm run admin:create`)
+- [v] Server-side RBAC guards (`requireUserPage`, `requireAdminPage`, `requireApiAdmin`) + last-admin protection
+- [v] Optional TOTP 2FA setup, verify, disable & hashed recovery codes
 
 ## Phase 3 — Question Bank & Administration
-- [x] Category management (`/admin/categories`, `/api/admin/categories`) — 33 academic categories
-- [x] Independent question bank with versioning & publication workflow (`/admin/questions`, `/api/admin/questions`)
-- [v] Bulk import/export (CSV, JSON, XLSX) with formula-injection protection
-- [v] Seeded question bank (1,000+ unique validated educational questions, idempotent seed)
-- [x] Administrator user management (`/admin/users`, `/api/admin/users`)
-- [x] Append-only administrative audit logs (`/admin/audit-logs`, `/api/admin/audit-logs`)
+- [v] Category management (`/admin/categories`) — 33 academic categories seeded live
+- [v] Independent question bank with versioning, inline edit & publication workflow (`/admin/questions`)
+- [v] Bulk JSON import (dry-run) & formula-injection-safe CSV/XLSX/JSON export
+- [v] Seeded 1,023 unique validated educational questions live in PostgreSQL
+- [v] Administrator user management (`/admin/users`) & append-only audit logs (`/admin/audit-logs`)
 
-## Phase 4 — Core Quiz Engine
-- [x] Official quiz management (`/admin/quizzes`, `/api/admin/quizzes`)
-- [x] Quiz discovery (`/user/quizzes`) & Custom Quiz Builder with presets & pool count verification (`/user/custom-quiz`)
-- [x] Quiz gameplay interface with server-authoritative timers, autosave, refresh recovery, flagging (`/user/play/[attemptId]`)
-- [v] Unified server-side scoring engine (`src/lib/scoring/engine.ts`)
-- [x] Detailed Results page with Q&A Tab, Stats Tab, filters, Print/PDF (`/user/results/[attemptId]`)
+## Phase 4 & 5 — Core Quiz Engine & Examination System
+- [v] Official quiz management (`/admin/quizzes`), Quiz Discovery with Official/Community badges & Bookmarks (`/user/quizzes`)
+- [v] Custom Quiz Builder with presets & live pool-count verification (`/user/custom-quiz`)
+- [v] Gameplay interface with server-authoritative timers, autosave, refresh recovery, KaTeX math, dark code blocks, keyboard navigation, Practice immediate feedback, Survival 3-lives enforcement & exam focus-loss logging
+- [v] Unified centi-point server-side scoring engine (`src/lib/scoring/engine.ts`)
+- [v] Detailed Results (Q&A Tab with KaTeX/Code/Filters/Report Question + Stats Tab + Print/PDF)
+- [v] Examination creation, scheduling, assignment, auto-finalization, manual grading (`/admin/grading`), audited corrections & controlled result publication
 
-## Phase 5 — Examination System
-- [x] Examination creation, scheduling, assignment (`/admin/examinations`)
-- [x] User Examination Portal (`/user/examinations`)
-- [x] Server-enforced deadlines, automatic expiration reconciliation, attempt limits
-- [x] Manual grading & gradebook for descriptive answers (`/admin/grading`)
-- [x] Result publication controls & strict unpublished-result isolation
+## Phase 6–11 — Analytics, Assistant, Classrooms, Gamification, Learning, Community & Multiplayer
+- [v] Persistent score history (CSV export), Recharts analytics, Topic Mastery & Global Leaderboard
+- [v] Intelligent local DB-backed Quiz Assistant + persistent multi-chat + optional Ollama/OpenAI adapter
+- [v] Classrooms & joining codes, Assignments with direct start + deadline/attempt enforcement
+- [v] XP, levels, streaks, all 14 evaluated achievements, Personal Learning Goals & Daily Challenge
+- [v] SM-2 spaced repetition flashcards (`/user/revision`) & Study Planner with `.ics` export (`/user/study-planner`)
+- [v] Verifiable QR certificates + frame-ready Printable PDF (`/user/certificates/[id]`) + public `/verify/[code]`
+- [v] Community Quiz Studio (`/user/create-quiz`) & Admin Moderation approval (`/admin/moderation`)
+- [v] Authenticated Socket.IO Real-Time Multiplayer (`server/realtime.ts`, `/user/multiplayer`)
+- [v] Notifications, Announcements, Platform Settings, System Health, Personal Data Export & Account Deletion
 
-## Phase 6 — History, Analytics, Leaderboard & Assistant
-- [x] Persistent score history with filters & CSV export (`/user/history`)
-- [x] Personal performance analytics dashboard with Recharts (`/user/analytics`)
-- [x] Administrator dashboard & platform analytics (`/admin/dashboard`, `/admin/analytics`, `/admin/reports`)
-- [x] Global competitive leaderboard (`/user/leaderboard`)
-- [v] Intelligent local Quiz Assistant with persistent multi-conversation history (`/user/assistant`)
-
-## Phase 7–11 — Classrooms, Gamification, Learning, Certificates & Ops
-- [x] Classrooms & joining codes (`/admin/classrooms`, `/user/classrooms`)
-- [x] Assignments & deadlines (`/admin/assignments`, `/user/assignments`)
-- [v] XP, levels, streaks, achievements (`/user/achievements`)
-- [v] Topic mastery, adaptive difficulty, SM-2 spaced repetition flashcards (`/user/revision`), Study Planner with `.ics` export (`/user/study-planner`)
-- [x] Verifiable QR certificates (`/user/certificates`, `/verify/[code]`)
-- [x] Notifications (`/user/notifications`), Moderation, Announcements, Settings, System Health
-
-## Phase 12 — Testing, DevOps, Launchers & Academic Docs
-- [v] Unit & security tests (`npm run test:unit` — 18/18 passing)
-- [v] TypeScript (`npm run typecheck`), ESLint (`npm run lint`), Production Build (`npm run build`) — all passed
-- [x] Playwright E2E test suite (`tests/e2e/workflows.spec.ts`) — ready to run once Docker PostgreSQL is started
-- [x] GitHub Actions CI, Docker & Docker Compose, Backup/Restore scripts, Windows one-click launchers
-- [x] Technical & Academic documentation (`README.md`, `ARCHITECTURE.md`, `DEMO_GUIDE.md`, `FINAL_YEAR_REPORT.md`, `VIVA_PREPARATION.md`)
+## Phase 12 — Testing, Unified Launcher, DevOps & Academic Docs
+- [v] Unit & security regression tests (`npm run test:unit` — 22/22 passing)
+- [v] Live full-stack E2E integration tests (`npm run test:integration` — passing against live Postgres, Redis, Web & Realtime)
+- [v] TypeScript (`npm run typecheck`), ESLint (`npm run lint`), Production Build (`npm run build`) — all passing (0 errors)
+- [v] Unified Windows one-click control launcher (`QuizApp.exe`) + Docker Compose + Backup/Restore + CI template
+- [v] Complete technical & academic documentation (`README.md`, `ARCHITECTURE.md`, `DATABASE.md`, `API.md`, `SECURITY.md`, `DEMO_GUIDE.md`, `ADMIN_GUIDE.md`, `USER_GUIDE.md`, `DEPLOYMENT.md`, `TESTING.md`, `BACKUP_RECOVERY.md`, `KNOWN_LIMITATIONS.md`, `FINAL_YEAR_REPORT.md`, `SYNOPSIS.md`, `VIVA_PREPARATION.md`)

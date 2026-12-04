@@ -206,6 +206,15 @@ async function stopQuizApp() {
     }
   }
 
+  // Also clean up any orphaned QuizApp Next.js/realtime process bound on ports 3000 or 4001
+  try {
+    const escapedRoot = ROOT.replace(/'/g, "''");
+    const ps = `Get-NetTCPConnection -LocalPort 3000,4001 -State Listen -ErrorAction SilentlyContinue | ForEach-Object { $p = Get-CimInstance Win32_Process -Filter ('ProcessId=' + $_.OwningProcess) -ErrorAction SilentlyContinue; if ($p -and $p.CommandLine -like '*${escapedRoot}*') { Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue } }`;
+    execSync(`powershell -NoProfile -Command "${ps}"`, { stdio: "ignore" });
+  } catch {
+    // ignore
+  }
+
   if (isDockerReady()) {
     log("Stopping QuizApp Docker containers (database volumes preserved)...");
     try {

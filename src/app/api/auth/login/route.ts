@@ -120,6 +120,20 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Respect platform maintenance mode for learner sign-ins (administrators retain access)
+    if (user.role !== Role.ADMIN) {
+      const maint = await prisma.platformSetting.findUnique({
+        where: { key: "maintenance_mode" },
+      });
+      if (maint?.valueJson === true) {
+        throw new AppError(
+          "QuizApp is currently in maintenance mode. Please try again shortly.",
+          503,
+          "MAINTENANCE_MODE"
+        );
+      }
+    }
+
     // Optional TOTP 2FA verification when enabled on the account
     if (user.totpEnabled && user.totpSecret) {
       if (!parsed.totpCode) {

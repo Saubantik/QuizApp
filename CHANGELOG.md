@@ -1,10 +1,9 @@
 # Changelog
 
-## [1.0.0] — Initial Full-Stack Release
-- Built complete Next.js 15 + TypeScript + Tailwind CSS + PostgreSQL + Prisma 6 modular monolith.
-- Implemented Dual-Panel architecture with dedicated User (`/user/*`) and Administrator (`/admin/*`) portals and server-enforced RBAC.
-- Built Argon2id authentication, revocable HTTP-only DB sessions, password recovery, rate limiting, and optional TOTP 2FA.
-- Seeded independent question bank (33 categories, 1,024 unique validated questions) with zero external trivia APIs.
-- Built Custom Quiz Builder, official quizzes, server-authoritative timers, Practice immediate feedback, Survival lives enforcement, formal Examinations, Manual Grading, and controlled result publication.
-- Built Score History, Recharts Analytics, Global Leaderboard, Local Quiz Assistant, Classrooms, Assignments, SM-2 Flashcards, Study Planner (`.ics`), Verifiable QR Certificates, Command Palette (`Ctrl+K`), Onboarding Checklist, Personal Data Export, and Account Deletion.
-- Added automated Vitest unit & security tests, Playwright E2E specs, GitHub Actions CI, Docker/Docker Compose, backup/restore scripts, Windows launchers, and complete technical & academic documentation.
+## [1.0.0] — Final Full-Stack Verified Release
+- **Core Platform**: Built Next.js 15 + React 19 + Strict TypeScript + Tailwind CSS + PostgreSQL 16 + Prisma 6 + Redis 7 modular monolith across 100 compiled routes & API endpoints.
+- **Dual-Panel Security**: Dedicated User (`/user/*`) and Administrator (`/admin/*`) panels, Argon2id password hashing, HTTP-only SHA-256 revocable sessions, Redis distributed rate limiting (with in-memory fallback), optional TOTP 2FA (setup, verify, disable + hashed recovery codes), maintenance mode enforcement, last-admin protection, and append-only audit logs.
+- **Independent Question Bank**: 33 academic categories and 1,023 unique validated questions (zero external trivia APIs), question versioning, inline edit, dry-run bulk JSON import, and formula-injection-safe CSV/XLSX/JSON exports.
+- **Quiz, Examination & Grading Engine**: Exact centi-point scoring engine, Custom Quiz Builder, Classic/Practice/Exam/Speed/Survival/Adaptive/Daily Challenge/Review Mistakes/Flashcard modes, KaTeX mathematical formula rendering, dark-styled code blocks, keyboard navigation, server-enforced deadlines, manual descriptive grading, audited grade corrections, and strict unpublished-result isolation.
+- **Learning, Gamification & Community**: Persistent score history, Recharts analytics, Topic Mastery, SM-2 spaced repetition flashcards, Study Planner (`.ics`), 14 automatically evaluated achievements, Personal Learning Goals, Daily Challenge banner, frame-ready printable PDF certificates with QR verification, Community Quiz Studio with Admin Moderation, Question Reporting, Classrooms & Assignments (with direct quiz launch and deadline enforcement), local DB-backed Quiz Assistant (plus optional Ollama/OpenAI adapter), and authenticated Socket.IO real-time multiplayer.
+- **One-Click Windows Launcher & Docs**: Compiled native `QuizApp.exe` interactive control launcher (Start, Stop, Create Admin, Health Check, Backup, Demo Seed, Rebuild), Docker Compose, GitHub Actions CI template (`docs/ci-workflow.yml`), unit & live E2E integration test suites, and full technical & academic documentation.

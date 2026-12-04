@@ -12,6 +12,8 @@ interface QuizItem {
   description: string | null;
   mode: string;
   difficulty: string | null;
+  isOfficial?: boolean;
+  isCommunity?: boolean;
   questionCount: number;
   timeLimitSec: number;
   category: { name: string } | null;
@@ -115,8 +117,11 @@ export default function UserQuizzesPage() {
           <Card key={qz.id} className="flex flex-col justify-between">
             <CardHeader>
               <div className="mb-2 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5">
-                  <Badge>{qz.mode}</Badge>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Badge variant={qz.isCommunity ? "secondary" : "default"}>
+                    {qz.isCommunity ? "Community" : "Official"}
+                  </Badge>
+                  <Badge variant="outline">{qz.mode}</Badge>
                   {qz.difficulty ? <Badge variant="outline">{qz.difficulty}</Badge> : null}
                 </div>
                 <button

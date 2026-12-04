@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 const BASE = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 
 describe("Live Full-Stack E2E Integration & Security Verification", () => {
-  it("reports healthy PostgreSQL and Redis via /api/health and Socket.IO via :4001/health", async () => {
+  it("reports healthy PostgreSQL, Redis, OpenAPI 3.1 spec, and Socket.IO realtime server", async () => {
     const res = await fetch(`${BASE}/api/health`);
     expect(res.status).toBe(200);
     const json = await res.json();
@@ -11,13 +11,20 @@ describe("Live Full-Stack E2E Integration & Security Verification", () => {
     expect(json.data.checks.database.status).toBe("healthy");
     expect(json.data.checks.redis.status).toBe("configured");
 
+    const openApiRes = await fetch(`${BASE}/api/openapi`);
+    expect(openApiRes.status).toBe(200);
+    const spec = await openApiRes.json();
+    expect(spec.openapi).toBe("3.1.0");
+    expect(spec.paths["/api/daily-challenge"]).toBeDefined();
+    expect(spec.paths["/api/user/community-quizzes"]).toBeDefined();
+
     const rtRes = await fetch("http://localhost:4001/health");
     expect(rtRes.status).toBe(200);
     const rtJson = await rtRes.json();
     expect(rtJson.ok).toBe(true);
   });
 
-  it("enforces registration, RBAC, quiz lifecycle, answer hiding, idempotent scoring, and Quiz Assistant", async () => {
+  it("enforces registration, RBAC, quiz lifecycle, daily challenge, community moderation isolation, goals, bookmarks, and Quiz Assistant", async () => {
     const suffix = Date.now().toString(36);
     const email = `e2e_${suffix}@quizapp.local`;
     const username = `e2e_${suffix}`;
@@ -101,7 +108,50 @@ describe("Live Full-Stack E2E Integration & Security Verification", () => {
     });
     expect(sub2.status).toBe(200);
 
-    // 8. Quiz Assistant returns real latest score from PostgreSQL
+    // 8. Daily Challenge endpoint returns today's challenge and enforces 1 attempt/day
+    const dcGet = await fetch(`${BASE}/api/daily-challenge`, {
+      headers: { Cookie: cookieHeader },
+    });
+    expect(dcGet.status).toBe(200);
+    const dcJson = await dcGet.json();
+    expect(dcJson.data.challenge).not.toBeNull();
+
+    const dcStart1 = await fetch(`${BASE}/api/daily-challenge`, {
+      method: "POST",
+      headers: { Cookie: cookieHeader },
+    });
+    expect(dcStart1.status).toBe(201);
+    const dcStart2 = await fetch(`${BASE}/api/daily-challenge`, {
+      method: "POST",
+      headers: { Cookie: cookieHeader },
+    });
+    expect(dcStart2.status).toBe(200);
+    expect((await dcStart2.json()).data.alreadyStarted).toBe(true);
+
+    // 9. Community Quiz stays hidden from public /api/quizzes until admin moderation approves
+    const commTitle = `E2E Pending Community Quiz ${suffix}`;
+    const commCreate = await fetch(`${BASE}/api/user/community-quizzes`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieHeader },
+      body: JSON.stringify({ title: commTitle, questionCount: 5, timeLimitSec: 300 }),
+    });
+    expect(commCreate.status).toBe(201);
+    const pubQuizzesRes = await fetch(`${BASE}/api/quizzes`);
+    const pubQuizzesJson = await pubQuizzesRes.json();
+    const leaked = (pubQuizzesJson.data.quizzes as Array<{ title: string }>).some(
+      (q) => q.title === commTitle
+    );
+    expect(leaked).toBe(false);
+
+    // 10. Learning Goals CRUD
+    const goalRes = await fetch(`${BASE}/api/user/goals`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieHeader },
+      body: JSON.stringify({ title: "Finish 5 CS Quizzes", period: "WEEKLY", targetValue: 5 }),
+    });
+    expect(goalRes.status).toBe(201);
+
+    // 11. Quiz Assistant returns real latest score from PostgreSQL
     const chatRes = await fetch(`${BASE}/api/chat`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Cookie: cookieHeader },
@@ -111,7 +161,16 @@ describe("Live Full-Stack E2E Integration & Security Verification", () => {
     const chatJson = await chatRes.json();
     expect(chatJson.data.assistantMessage.content).toContain("Custom CLASSIC Quiz");
 
-    // 9. Clean up test user via account deletion endpoint
+    // 12. Personal Data Export succeeds without leaking passwordHash
+    const expRes = await fetch(`${BASE}/api/user/export`, {
+      headers: { Cookie: cookieHeader },
+    });
+    expect(expRes.status).toBe(200);
+    const expText = await expRes.text();
+    expect(expText).not.toContain("passwordHash");
+    expect(expText).toContain("E2E Test Learner");
+
+    // 13. Clean up test user via account deletion endpoint
     const delRes = await fetch(`${BASE}/api/user/settings`, {
       method: "DELETE",
       headers: { Cookie: cookieHeader },

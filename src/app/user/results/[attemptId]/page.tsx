@@ -15,6 +15,7 @@ import {
   CartesianGrid,
 } from "recharts";
 import { formatDuration } from "@/lib/utils";
+import { MathText } from "@/components/quiz/MathText";
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, StatCard } from "@/components/ui/primitives";
 
 interface ResultQuestion {
@@ -24,6 +25,8 @@ interface ResultQuestion {
   categoryName?: string;
   difficulty?: string;
   questionText: string;
+  codeSnippet?: string | null;
+  mathNotation?: string | null;
   selectedAnswer: unknown;
   correctAnswer?: unknown;
   explanation?: string | null;
@@ -230,6 +233,12 @@ export default function AttemptResultsPage() {
                 </div>
               </CardHeader>
               <CardContent className="space-y-2 text-sm">
+                {q.mathNotation ? <MathText latex={q.mathNotation} displayMode /> : null}
+                {q.codeSnippet ? (
+                  <pre className="overflow-x-auto rounded-md border border-border bg-zinc-950 p-3 font-mono text-xs text-zinc-100">
+                    <code>{q.codeSnippet}</code>
+                  </pre>
+                ) : null}
                 <p>
                   <span className="text-muted-foreground">Your Answer: </span>
                   <span className="font-medium">

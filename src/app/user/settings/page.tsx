@@ -168,6 +168,26 @@ export default function UserSettingsPage() {
           {!totpEnabled && !totpSecret ? (
             <Button variant="outline" onClick={start2fa}>Configure Authenticator App</Button>
           ) : null}
+          {totpEnabled ? (
+            <Button
+              variant="outline"
+              onClick={async () => {
+                if (!window.confirm("Disable two-factor authentication on your account?")) return;
+                const res = await fetch("/api/user/settings", {
+                  method: "PATCH",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ action: "disable_2fa" }),
+                });
+                if (res.ok) {
+                  setTotpEnabled(false);
+                  setRecoveryCodes([]);
+                  toast.success("Two-factor authentication disabled.");
+                }
+              }}
+            >
+              Disable Two-Factor Authentication
+            </Button>
+          ) : null}
           {totpSecret ? (
             <div className="space-y-3 rounded-md border border-border p-4">
               <p className="text-xs text-muted-foreground">
