@@ -1,4 +1,6 @@
-# QuizApp Known Limitations (KNOWN_LIMITATIONS.md)
+# QuizApp Known Limitations
+
+[&larr; Back to Documentation Hub](../README.md) · [&larr; Main README](../../README.md)
 
 1. **Code-Based Questions**: Code-based questions support syntax display and deterministic answer grading without executing untrusted user-submitted code on the application server. To add live code execution, connect an isolated sandbox such as Judge0.
 2. **Browser-Based Examination Proctoring**: QuizApp enforces server-authoritative deadlines, randomized question/option order, attempt limits, and unpublished result isolation, and intentionally avoids invasive webcam/microphone surveillance. Browser-based exams cannot be guaranteed 100% cheat-proof without physical proctoring.

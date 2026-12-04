@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.1] — UI Polish, Custom Branding & Launcher Reliability
+- **Custom Brand Icon**: Added a custom multi-resolution QuizApp icon embedded directly into `QuizApp.exe` (`scripts/quizapp.ico`), configured as the Next.js favicon (`src/app/icon.png`), and featured in `README.md`.
+- **Commercial-Grade UI Polish**: Removed raw route patterns (`(/user/*)`, `(/admin/*)`), CLI instructions, and internal database/engine jargon across all public, auth, learner, and administrator screens.
+- **Human-Readable Formatting (`formatLabel` & `formatAnswerValue`)**: Formatted all enum badges, custom quiz titles (`Custom Classic Quiz (5 Questions)`), dropdown labels, audit log actions, settings keys, and Q&A / flashcard answer readouts (resolving option text such as `B. Stack` instead of raw JSON strings).
+- **Responsive & UX Fixes**: Fixed medium-viewport (~980px) navbar wrapping in `PublicHeader.tsx`, assigned distinct icons for `Community Quiz` and `Multiplayer` in `UserShell.tsx`, reset Practice Mode feedback when jumping via the Question Navigator, and displayed live Node runtime version in Admin System Health.
+- **Launcher Build-Sync Reliability**: Hardened `scripts/launcher.mjs` to track `.next/BUILD_ID`, automatically restart stale QuizApp processes on start, and stop running servers before rebuilding (`[8]`) to prevent `ChunkLoadError` mismatches.
+- **Expanded Verification**: Added unit tests for `formatLabel` and `formatAnswerValue` (`23/23` unit tests), re-verified live E2E integration tests (`2/2`), and completed a full browser visual QA pass with `0` console errors and `0` failed requests.
+
 ## [1.0.0] — Final Full-Stack Verified Release
 - **Core Platform**: Built Next.js 15 + React 19 + Strict TypeScript + Tailwind CSS + PostgreSQL 16 + Prisma 6 + Redis 7 modular monolith across 100 compiled routes & API endpoints.
 - **Dual-Panel Security**: Dedicated User (`/user/*`) and Administrator (`/admin/*`) panels, Argon2id password hashing, HTTP-only SHA-256 revocable sessions, Redis distributed rate limiting (with in-memory fallback), optional TOTP 2FA (setup, verify, disable + hashed recovery codes), maintenance mode enforcement, last-admin protection, and append-only audit logs.

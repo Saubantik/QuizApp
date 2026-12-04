@@ -1,4 +1,6 @@
-# QuizApp Backup & Recovery Guide (BACKUP_RECOVERY.md)
+# QuizApp Backup & Recovery Guide
+
+[&larr; Back to Documentation Hub](../README.md) · [&larr; Main README](../../README.md)
 
 ## Creating a PostgreSQL Backup
 Ensure the `quizapp-postgres` container is running, then execute:

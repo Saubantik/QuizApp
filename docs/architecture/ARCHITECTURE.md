@@ -12,9 +12,9 @@ flowchart LR
 
     subgraph QuizApp["QuizApp Web Application (Next.js 15 · :3000)"]
         Public["Public Website & Certificate Verify"]
-        Portals["Dual Auth Portals (/login/user, /login/admin)"]
-        UserPanel["Learner Panel (/user/*)"]
-        AdminPanel["Admin Panel (/admin/*)"]
+        Portals["Dual Auth Portals"]
+        UserPanel["Learner Panel"]
+        AdminPanel["Administrator Panel"]
         REST["Zod-Validated REST API (/api/*)"]
         Engines["Domain Engines (Scoring, Adaptive, SM-2, Assistant, Audit)"]
         Public --> REST

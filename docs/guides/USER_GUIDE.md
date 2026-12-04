@@ -18,7 +18,7 @@
   - In **Survival Mode**, keep track of your 3 server-enforced lives.
 
 ## 3. Results, Analytics, Revision & Planning
-- **Results (`/user/results/[attemptId]`)**: Switch between **Q&A Review** (with filters, KaTeX math, code blocks, explanations, and **Report Question**) and **Stats & Charts**, or click **Print / Save PDF**.
+- **Results (`/user/results/[attemptId]`)**: Switch between **Q&A Review** (with filters, option-resolved answers like `B. Stack`, KaTeX math, code blocks, explanations, and **Report Question**) and **Stats & Charts**, or click **Print / Save PDF**.
 - **Score History (`/user/history`)**: Filter completed attempts by mode or search term, and download a CSV export.
 - **Performance Analytics (`/user/analytics`)**: Track score progression over time alongside category accuracy and evidence-based **Topic Mastery**.
 - **Revision & Flashcards (`/user/revision`)**: Review cards scheduled by the SM-2 spaced-repetition algorithm (*Again*, *Hard*, *Good*, *Easy*).

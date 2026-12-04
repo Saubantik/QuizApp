@@ -4,7 +4,7 @@ Statuses: `Not started` | `In progress` | `Implemented` | `Verified` | `Blocked`
 
 | Priority | Module | Feature | Status | Notes |
 |---|---|---|---|---|
-| P0 | Foundation | Next.js 15 App Router + Strict TS + Tailwind + Light/Dark/System Theme + Command Palette (`Ctrl+K`) | Verified | `typecheck`, `lint`, and `next build` passed (0 errors, 100 routes) |
+| P0 | Foundation | Next.js 15 App Router + Strict TS + Tailwind + Light/Dark/System Theme + Command Palette (`Ctrl+K`) + Custom Brand Icon | Verified | `typecheck`, `lint`, `next build` (100+ routes), and live browser visual QA (0 console/network errors) passed |
 | P0 | Foundation | PostgreSQL 16 + Prisma 6 Schema (40+ models) & Live Seeding | Verified | Pushed & seeded live (33 categories, 14 achievements, 1,023 published questions) |
 | P0 | Foundation | Public Website (`/`, `/about`, `/faq`, `/contact`, `/privacy`, `/terms`, `/verify/[code]`) | Verified | Real PostgreSQL metrics, team credits, QR certificate verification |
 | P0 | Auth | Separate User Login (`/login/user`), Admin Login (`/login/admin`), Portal Selector (`/login`) | Verified | Server-enforced portal-role policy + maintenance mode guard |
@@ -31,6 +31,6 @@ Statuses: `Not started` | `In progress` | `Implemented` | `Verified` | `Blocked`
 | P1 | Privacy | Personal Data Export (`/api/user/export`) & Account Deletion/Anonymization | Verified | Account deletion verified live in E2E cleanup |
 | P1 | Community | Community Quiz Studio (`/user/create-quiz`) & Admin Moderation Approval (`/admin/moderation`) | Verified | Unmoderated community quizzes verified hidden from `/api/quizzes` |
 | P1 | Multiplayer | Authenticated Socket.IO Real-Time Multiplayer (`server/realtime.ts`, `/user/multiplayer`) | Verified | Live health check on `:4001/health` verified |
-| P1 | DevOps | `QuizApp.exe` Unified Launcher, Docker Compose (Postgres+Redis+Mailpit), Backup/Restore, CI Template | Verified | Live startup (4s), 528 KB SQL backup, and clean shutdown verified |
+| P1 | DevOps | `QuizApp.exe` Unified Launcher (Custom Icon + Build-ID Sync), Docker Compose (Postgres+Redis+Mailpit), Backup/Restore, CI Template | Verified | Live startup (4s), stale-build restart guard, 528 KB SQL backup, and clean shutdown (`LEFTOVER_PORTS=0`) verified |
 | P2 | Extensions | Optional External AI / Ollama Provider | Optional | Configurable via `.env`; local assistant runs offline by default |
 | P0 | Docs | README, Architecture, Database, API, Security, Guides, Final-Year Report, Synopsis, Viva Guide | Verified | Published on GitHub (`https://github.com/Saubantik/QuizApp`) |

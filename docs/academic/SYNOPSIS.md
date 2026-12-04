@@ -1,5 +1,7 @@
 # Project Synopsis — QuizApp
 
+[&larr; Back to Documentation Hub](../README.md) · [&larr; Main README](../../README.md)
+
 **Title**: QuizApp — Full-Stack Intelligent Quiz, Examination and Learning Management System  
 **Tagline**: Learn. Challenge. Improve.  
 **Team**: Saubantik Das, Avidan Gilbert, Ayush Passi, Pallab Sarkar

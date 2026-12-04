@@ -1,4 +1,6 @@
-# QuizApp Security Architecture (SECURITY.md)
+# QuizApp Security Architecture
+
+[&larr; Back to Documentation Hub](../README.md) · [&larr; Main README](../../README.md)
 
 ## Implemented Controls
 1. **Password Security**: Argon2id hashing (`@node-rs/argon2`, 19 MiB memory cost, 2 iterations) in `src/lib/auth/password.ts`. Plaintext passwords are never logged or returned.

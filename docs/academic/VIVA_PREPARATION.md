@@ -1,5 +1,7 @@
 # QuizApp — Viva Preparation Guide
 
+[&larr; Back to Documentation Hub](../README.md) · [&larr; Main README](../../README.md)
+
 ## 1. High-Level Explanation (30-Second Pitch)
 QuizApp is a full-stack intelligent quiz, examination, and learning management system built with Next.js App Router, TypeScript, PostgreSQL, and Prisma ORM. It separates Learners (`/user/*`) and Administrators (`/admin/*`) with server-enforced Role-Based Access Control, replaces external trivia APIs with an independent 1,000+ question PostgreSQL bank, enforces all timers and scoring on the backend, and includes formal examinations with manual grading, analytics, spaced-repetition flashcards, QR-verifiable certificates, and a local database-backed Quiz Assistant.
 

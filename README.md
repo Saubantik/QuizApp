@@ -51,7 +51,7 @@ It completely replaces legacy client-only quiz apps that relied on the Open Triv
 | Open Trivia Database API | **Independent PostgreSQL Question Bank** (33 academic categories, 1,023 validated seed questions, versioned) |
 | Browser `localStorage` | **Normalized PostgreSQL 16 Database** (44 relational models, 12 enums, transactions, immutable attempt snapshots) |
 | Simulated username login | **Argon2id + HTTP-only DB Sessions + TOTP 2FA + Redis Rate Limiting** |
-| Single unprotected view | **Strictly Separated User Panel (`/user/*`) & Administrator Panel (`/admin/*`)** with server-enforced RBAC |
+| Single unprotected view | **Strictly Separated Learner Panel & Administrator Panel** with server-enforced RBAC |
 | Client-side timers & scores | **Server-Authoritative Deadlines & Exact Centi-Point Scoring Engine** |
 | No exam or classroom workflow | **Scheduled Examinations, Manual Descriptive Grading, Gradebook, Classrooms & Assignments** |
 | Static rule-based bot | **Database-Backed Local Quiz Assistant** (+ optional Ollama / OpenAI-compatible adapter) |
@@ -62,18 +62,18 @@ It completely replaces legacy client-only quiz apps that relied on the Open Triv
 
 ## Key Features
 
-### Learner Panel (`/user/*`)
+### Learner Panel
 - **Personalized Dashboard**: Live KPI stats, XP & level progress bar, learning streak, dismissible onboarding checklist, **Daily Challenge** banner, upcoming examinations, and weak-topic focus cards.
 - **Quiz Discovery & Custom Quiz Builder**: Browse official and approved community quizzes with bookmarks; configure custom quizzes with presets (*Quick Quiz*, *General Practice*, *Exam Preparation*, *Hard Challenge*, *Speed Test*, *Review Mistakes*) and live server pool-count validation.
 - **Multiple Server-Enforced Quiz Modes**: Classic, Practice (immediate feedback & explanations), Examination, Speed Challenge, Survival (3 server-enforced lives), Adaptive, Daily Challenge, Review Mistakes, and Flashcards.
 - **Distraction-Free Gameplay**: Server-synced countdown timer, autosave on every answer, browser refresh recovery, question navigator, flagging, `ArrowLeft`/`ArrowRight` keyboard navigation, **KaTeX mathematical notation**, and dark-styled code blocks.
-- **Detailed Results (`Q&A` & `Stats` Tabs)**: Filter by All/Correct/Incorrect/Unanswered/Flagged, inspect explanations & examiner comments, report problematic questions to moderation, view Recharts category breakdown, and Print/Save PDF.
+- **Detailed Results (`Q&A` & `Stats` Tabs)**: Filter by All/Correct/Incorrect/Unanswered/Flagged, inspect option-resolved answers (e.g., `B. Stack`), explanations & examiner comments, report problematic questions to moderation, view Recharts category breakdown, and Print/Save PDF.
 - **Formal Examination Portal**: Attempt scheduled exams within permitted windows with strict **unpublished-result isolation** until administrators publish grades.
-- **Analytics, Revision & Study Planner**: Score progression & category accuracy charts (Recharts), evidence-based **Topic Mastery**, **SM-2 spaced-repetition flashcards**, and a **Study Planner** with `.ics` calendar export.
+- **Analytics, Revision & Study Planner**: Score progression & category accuracy charts (Recharts), evidence-based **Topic Mastery**, **SM-2 spaced-repetition flashcards** with option-resolved answers, and a **Study Planner** with `.ics` calendar export.
 - **Gamification, Certificates & Community**: 14 automatically evaluated achievements, Personal Learning Goals, Global Leaderboard (ranking points separated from practice XP), **frame-ready printable PDF certificates** with public QR verification (`/verify/[code]`), **Community Quiz Studio**, **Quiz Assistant**, and **Real-Time Multiplayer** (`/user/multiplayer`).
-- **Privacy & Security Controls**: TOTP Two-Factor Authentication (setup, verify, disable + hashed recovery codes), active session revocation, Personal Data JSON Export, and Account Deletion/Anonymization.
+- **Privacy & Security Controls**: Two-Factor Authentication via authenticator apps (setup, verify, disable + hashed recovery codes), active session revocation, Personal Data JSON Export, and Account Deletion/Anonymization.
 
-### Administrator Panel (`/admin/*`)
+### Administrator Panel
 - **Live Administrator Dashboard**: Real-time PostgreSQL KPIs and recent append-only audit log activity.
 - **Independent Question Bank**: Create, inline-edit (with automatic `QuestionVersion` history), publish/unpublish across 33 categories and 12 question types; **Bulk JSON Import** with dry-run validation; formula-injection-safe **CSV / XLSX / JSON Exports**.
 - **Official Quizzes & Examinations**: Schedule timed examinations combining objective and descriptive questions, monitor participation, and publish results (auto-notifying participants and issuing eligible QR certificates).
@@ -91,9 +91,9 @@ flowchart LR
 
     subgraph QuizApp["QuizApp Web Application (Next.js 15 · :3000)"]
         Public["Public Website & Certificate Verify"]
-        Portals["Dual Auth Portals (/login/user, /login/admin)"]
-        UserPanel["Learner Panel (/user/*)"]
-        AdminPanel["Admin Panel (/admin/*)"]
+        Portals["Dual Auth Portals"]
+        UserPanel["Learner Panel"]
+        AdminPanel["Administrator Panel"]
         REST["Zod-Validated REST API (/api/*)"]
         Engines["Domain Engines (Scoring, Adaptive, SM-2, Assistant, Audit)"]
         Public --> REST
@@ -155,6 +155,7 @@ Double-click **`QuizApp.exe`** in the project root folder. It opens a single int
 ```
 
 - First launch automatically creates `.env`, starts Docker Desktop + PostgreSQL + Redis, syncs the Prisma schema, seeds all **1,023 questions**, launches both the Web (`:3000`) and Multiplayer (`:4001`) servers, and opens **`http://localhost:3000`**.
+- **Automatic Build-Sync Protection**: `QuizApp.exe` tracks `.next/BUILD_ID`, automatically restarts stale servers if you rebuild, and stops running web processes cleanly before executing option **`[8]`** (*Rebuild Production App*) so `ChunkLoadError` mismatches cannot occur.
 - CLI flags are also supported: `QuizApp.exe --start`, `QuizApp.exe --stop`, `QuizApp.exe --admin`.
 
 ---
@@ -221,7 +222,7 @@ See **[docs/guides/DEPLOYMENT.md](docs/guides/DEPLOYMENT.md)** for full producti
 
 ```text
 QuizApp/
-├── QuizApp.exe                 # Native Windows unified control launcher
+├── QuizApp.exe                 # Native Windows unified control launcher (custom embedded icon)
 ├── prisma/
 │   ├── schema.prisma           # 44 normalized PostgreSQL models & 12 enums
 │   ├── seed.ts                 # Idempotent database seeder
@@ -229,8 +230,9 @@ QuizApp/
 ├── server/
 │   └── realtime.ts             # Authenticated Socket.IO multiplayer server (:4001)
 ├── scripts/
-│   ├── launcher.mjs            # Cross-platform launcher orchestrator
+│   ├── launcher.mjs            # Cross-platform launcher orchestrator (with build-ID sync)
 │   ├── QuizAppLauncher.cs      # C# wrapper compiled into QuizApp.exe
+│   ├── quizapp.ico             # Multi-resolution transparent Windows application icon
 │   ├── admin-create.ts         # Secure CLI admin creation (`npm run admin:create`)
 │   ├── demo-seed.ts            # University demonstration dataset (`npm run demo:seed`)
 │   ├── db-backup.mjs           # PostgreSQL backup (`npm run db:backup`)
@@ -238,6 +240,7 @@ QuizApp/
 │   └── health-check.mjs        # Live health verification (`npm run health:check`)
 ├── src/
 │   ├── app/
+│   │   ├── icon.png            # Web application favicon & brand mark
 │   │   ├── (public)/           # /about, /faq, /contact, /privacy, /terms, /verify
 │   │   ├── (auth)/             # /login, /login/user, /login/admin, /register, password recovery
 │   │   ├── user/               # 21 protected Learner Panel pages
@@ -253,8 +256,8 @@ QuizApp/
 │       ├── export/             # Formula-safe CSV/XLSX & ICS calendar builders
 │       └── validation/         # Centralized Zod schemas
 ├── tests/
-│   ├── unit/                   # Vitest unit & security regression tests (22 tests)
-│   ├── integration/            # Live full-stack E2E API & security suite
+│   ├── unit/                   # Vitest unit & security regression tests (23 tests)
+│   ├── integration/            # Live full-stack E2E API & security suite (2 suites)
 │   └── e2e/                    # Playwright browser E2E specs
 ├── docs/                       # Architecture, Guides, Academic Report, Viva Prep, CI template
 ├── docker-compose.yml          # PostgreSQL 16 + optional Redis 7 & Mailpit
@@ -309,8 +312,8 @@ Run all static and automated verification checks:
 ```bash
 npm run typecheck        # Strict TypeScript (0 errors)
 npm run lint             # ESLint (0 warnings/errors)
-npm run test:unit        # 4 test files, 22 unit & security regression tests
-npm run build            # Full production build across 100 routes & APIs
+npm run test:unit        # 4 test files, 23 unit & security regression tests
+npm run build            # Full production build across 100+ routes & APIs
 ```
 
 To verify the live stack end-to-end (after starting QuizApp via `QuizApp.exe`):
@@ -335,9 +338,9 @@ See **[docs/guides/TESTING.md](docs/guides/TESTING.md)** for full details and **
 </details>
 
 <details>
-<summary><strong>Port 3000 or 4001 is already in use</strong></summary>
+<summary><strong>Port 3000 or 4001 is already in use (or stale build chunks)</strong></summary>
 
-Run `QuizApp.exe --stop` (or select **`[2]`** inside `QuizApp.exe`). It safely terminates only QuizApp-owned Node processes on ports `3000` and `4001` without affecting unrelated applications.
+Run `QuizApp.exe --stop` (or select **`[2]`** inside `QuizApp.exe`). It safely terminates only QuizApp-owned Node processes on ports `3000` and `4001` without affecting unrelated applications. Starting or rebuilding through `QuizApp.exe` also checks `.next/BUILD_ID` and automatically restarts stale instances cleanly.
 </details>
 
 <details>

@@ -1,4 +1,6 @@
-# QuizApp Database Architecture (DATABASE.md)
+# QuizApp Database Architecture
+
+[&larr; Back to Documentation Hub](../README.md) · [&larr; Main README](../../README.md)
 
 QuizApp uses **PostgreSQL 16** managed via **Prisma ORM 6** (`prisma/schema.prisma`).
 
