@@ -1476,24 +1476,43 @@ namespace QuizApp.Installer
                 bool autoPrereq = _chkAutoPrereqs.IsChecked == true;
                 MachineProbe probe = SetupEngine.ProbeMachine(targetDir);
 
-                // Step 1: Auto-install missing prerequisites via winget
-                if (autoPrereq && probe.WingetAvailable)
+                // Step 1: Auto-install missing prerequisites (Git & Node via winget; Docker via direct elevated official installer)
+                bool dockerNeedsReboot = false;
+                bool dockerIncomplete = false;
+                if (autoPrereq)
                 {
-                    string winget = SetupEngine.FindWinget();
-                    if (!probe.GitReady)
+                    if (probe.WingetAvailable)
                     {
-                        SetProgress(8, "Installing Git via winget...", true);
-                        AppendLog("Installing Git.Git...");
-                        await SetupEngine.RunStreamingAsync(winget, "install --id Git.Git -e --accept-package-agreements --accept-source-agreements --silent", null, CreateWingetLogHandler("Git", 8, 10));
-                        SetupEngine.RefreshProcessPath();
+                        string winget = SetupEngine.FindWinget();
+                        if (!probe.GitReady)
+                        {
+                            SetProgress(8, "Installing Git via winget...", true);
+                            AppendLog("Installing Git.Git...");
+                            int gCode = await SetupEngine.RunStreamingAsync(winget, "install --id Git.Git -e --accept-package-agreements --accept-source-agreements --silent", null, CreateWingetLogHandler("Git", 8, 10));
+                            SetupEngine.RefreshProcessPath();
+                            if (gCode != 0 && string.IsNullOrEmpty(SetupEngine.FindGit()))
+                            {
+                                AppendLog("Retrying Git installation with interactive UAC elevation...");
+                                await SetupEngine.RunStreamingAsync(winget, "install --id Git.Git -e --accept-package-agreements --accept-source-agreements", null, CreateWingetLogHandler("Git", 8, 10));
+                                SetupEngine.RefreshProcessPath();
+                            }
+                        }
+                        if (!probe.NodeReady)
+                        {
+                            SetProgress(18, "Installing Node.js LTS via winget...", true);
+                            AppendLog("Installing OpenJS.NodeJS.LTS...");
+                            int nCode = await SetupEngine.RunStreamingAsync(winget, "install --id OpenJS.NodeJS.LTS -e --accept-package-agreements --accept-source-agreements --silent", null, CreateWingetLogHandler("Node.js LTS", 18, 12));
+                            SetupEngine.RefreshProcessPath();
+                            if (nCode != 0 && string.IsNullOrEmpty(SetupEngine.FindNode()))
+                            {
+                                AppendLog("Retrying Node.js LTS installation with interactive UAC elevation...");
+                                await SetupEngine.RunStreamingAsync(winget, "install --id OpenJS.NodeJS.LTS -e --accept-package-agreements --accept-source-agreements", null, CreateWingetLogHandler("Node.js LTS", 18, 12));
+                                SetupEngine.RefreshProcessPath();
+                            }
+                        }
                     }
-                    if (!probe.NodeReady)
-                    {
-                        SetProgress(18, "Installing Node.js LTS via winget...", true);
-                        AppendLog("Installing OpenJS.NodeJS.LTS...");
-                        await SetupEngine.RunStreamingAsync(winget, "install --id OpenJS.NodeJS.LTS -e --accept-package-agreements --accept-source-agreements --silent", null, CreateWingetLogHandler("Node.js LTS", 18, 12));
-                        SetupEngine.RefreshProcessPath();
-                    }
+
+                    // Docker Desktop works directly from desktop.docker.com with elevated UAC (no winget required)
                     if (!probe.DockerInstalled)
                     {
                         SetProgress(30, "Downloading official Docker Desktop Installer...", false);
@@ -1502,9 +1521,20 @@ namespace QuizApp.Installer
                             delegate(double pVal, string msg) { SetProgress(pVal, msg, false); },
                             AppendLog);
                         SetupEngine.RefreshProcessPath();
-                        if (dExit == 3010) AppendLog("[NOTICE] Docker Desktop installed — restart Windows after setup finishes.");
-                        else if (dExit != 0) AppendLog("[WARN] Docker Desktop setup returned exit code " + dExit + " — you can finish Docker setup from docker.com anytime.");
-                        else AppendLog("Docker Desktop installed and registered cleanly!");
+                        if (dExit == 3010)
+                        {
+                            dockerNeedsReboot = true;
+                            AppendLog("[NOTICE] Docker Desktop installed — restart Windows after setup finishes.");
+                        }
+                        else if (dExit == 0 && SetupEngine.IsDockerDesktopRegistered())
+                        {
+                            AppendLog("Docker Desktop installed and registered cleanly!");
+                        }
+                        else
+                        {
+                            dockerIncomplete = true;
+                            AppendLog("[WARN] Docker Desktop setup did not finish (exit code " + dExit + ") — you can complete Docker setup in QuizApp Control Center.");
+                        }
                     }
                 }
 
@@ -1574,13 +1604,16 @@ namespace QuizApp.Installer
                 string npmCmd = SetupEngine.FindNpm();
                 if (!string.IsNullOrEmpty(npmCmd))
                 {
+                    string npxCmd = Path.Combine(Path.GetDirectoryName(npmCmd), "npx.cmd");
+                    if (!File.Exists(npxCmd)) npxCmd = "npx";
+
                     AppendLog("Installing npm dependencies (npm install)...");
                     int npmCode = await SetupEngine.RunStreamingAsync("cmd.exe", "/c \"\"" + npmCmd + "\" install\"", targetDir, AppendLog);
                     if (npmCode != 0) AppendLog("[WARN] npm install exited with code " + npmCode + " — QuizApp Control Center can retry automatically.");
 
                     SetProgress(80, "Generating Prisma ORM client & building Next.js production bundle...", true);
                     AppendLog("Running prisma generate & next build...");
-                    await SetupEngine.RunStreamingAsync("cmd.exe", "/c \"npx prisma generate\"", targetDir, AppendLog);
+                    await SetupEngine.RunStreamingAsync("cmd.exe", "/c \"\"" + npxCmd + "\" prisma generate\"", targetDir, AppendLog);
                     await SetupEngine.RunStreamingAsync("cmd.exe", "/c \"\"" + npmCmd + "\" run build\"", targetDir, AppendLog);
                 }
                 else
@@ -1628,10 +1661,19 @@ namespace QuizApp.Installer
                 }
 
                 SetProgress(100, "Installation completed cleanly!", false);
+                string extraNotice = "";
+                if (dockerNeedsReboot)
+                {
+                    extraNotice = "\n• IMPORTANT: Restart Windows once so Docker Desktop / WSL2 finishes initializing before launching QuizApp.";
+                }
+                else if (dockerIncomplete)
+                {
+                    extraNotice = "\n• NOTE: Docker Desktop still needs Administrator approval to finish setup — open QuizApp Control Center and click 'Install Missing' (or install from docker.com).";
+                }
                 _doneSummary.Text =
                     "QuizApp " + _release.TagName + " has been installed to:\n" + targetDir + "\n\n" +
                     "• Desktop Control Center (QuizApp.exe) includes automatic GitHub Release update checking.\n" +
-                    "• Click 'Launch QuizApp Now' to start PostgreSQL, seed the 1,023-question bank, and open your browser.";
+                    "• Click 'Launch QuizApp Now' to start PostgreSQL, seed the 1,023-question bank, and open your browser." + extraNotice;
 
                 _isBusy = false;
                 _nextBtn.IsEnabled = true;
