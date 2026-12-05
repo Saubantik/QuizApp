@@ -112,6 +112,24 @@ function isDockerReady() {
   }
 }
 
+function isDockerDesktopRegisteredOnWindows() {
+  const keys = [
+    'HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Docker Desktop',
+    'HKLM\\SOFTWARE\\Docker Inc.\\Docker Desktop',
+    'HKCU\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Docker Desktop',
+    'HKCU\\SOFTWARE\\Docker Inc.\\Docker Desktop',
+  ];
+  for (const key of keys) {
+    try {
+      execSync(`reg query "${key}"`, { stdio: "ignore" });
+      return true;
+    } catch {
+      // try next key
+    }
+  }
+  return false;
+}
+
 async function ensureDocker() {
   if (isDockerReady()) return true;
 
@@ -122,6 +140,10 @@ async function ensureDocker() {
     ];
     const exe = candidates.find((p) => p && fs.existsSync(p));
     if (exe) {
+      if (!isDockerDesktopRegisteredOnWindows()) {
+        log("[WARN] Incomplete Docker Desktop installation detected (missing Windows registry keys). Run Docker Desktop Installer as Administrator.");
+        return false;
+      }
       log("Starting Docker Desktop...");
       try {
         const q = `'${exe.replace(/'/g, "''")}'`;

@@ -19,6 +19,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using System.Windows.Threading;
+using Microsoft.Win32;
 using Path = System.IO.Path;
 
 namespace QuizApp.Launcher
@@ -363,6 +364,129 @@ namespace QuizApp.Launcher
             return null;
         }
 
+        public static bool IsDockerDesktopRegistered()
+        {
+            string[] subKeys = new string[]
+            {
+                @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Docker Desktop",
+                @"SOFTWARE\Docker Inc.\Docker Desktop"
+            };
+            RegistryHive[] hives = new RegistryHive[] { RegistryHive.LocalMachine, RegistryHive.CurrentUser };
+            for (int h = 0; h < hives.Length; h++)
+            {
+                try
+                {
+                    using (RegistryKey baseKey = RegistryKey.OpenBaseKey(hives[h], RegistryView.Registry64))
+                    {
+                        for (int k = 0; k < subKeys.Length; k++)
+                        {
+                            using (RegistryKey sub = baseKey.OpenSubKey(subKeys[k]))
+                            {
+                                if (sub != null) return true;
+                            }
+                        }
+                    }
+                }
+                catch { }
+            }
+            return false;
+        }
+
+        public static async Task<int> InstallDockerDesktopElevatedAsync(Action<double, string> onProgress, Action<string> onLog)
+        {
+            string arch = (Environment.GetEnvironmentVariable("PROCESSOR_ARCHITECTURE") ?? "").ToUpperInvariant();
+            string url = arch.Contains("ARM64")
+                ? "https://desktop.docker.com/win/main/arm64/Docker%20Desktop%20Installer.exe"
+                : "https://desktop.docker.com/win/main/amd64/Docker%20Desktop%20Installer.exe";
+            string tempInstaller = Path.Combine(Path.GetTempPath(), "DockerDesktopInstaller.exe");
+
+            try
+            {
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                if (onLog != null) onLog("Downloading official Docker Desktop Installer (requires Administrator approval)...");
+                if (onProgress != null) onProgress(5, "Downloading official Docker Desktop Installer...");
+
+                using (HttpClient dl = new HttpClient { Timeout = TimeSpan.FromMinutes(15) })
+                {
+                    dl.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "QuizApp-ControlCenter/" + DefaultAppVersion);
+                    using (HttpResponseMessage res = await dl.GetAsync(url, HttpCompletionOption.ResponseHeadersRead))
+                    {
+                        res.EnsureSuccessStatusCode();
+                        long totalBytes = res.Content.Headers.ContentLength ?? -1;
+                        long readBytes = 0;
+                        int lastPct = -1;
+                        byte[] buffer = new byte[65536];
+                        using (Stream netStream = await res.Content.ReadAsStreamAsync())
+                        using (FileStream fs = File.Create(tempInstaller))
+                        {
+                            int n;
+                            while ((n = await netStream.ReadAsync(buffer, 0, buffer.Length)) > 0)
+                            {
+                                await fs.WriteAsync(buffer, 0, n);
+                                readBytes += n;
+                                if (totalBytes > 0)
+                                {
+                                    int pct = (int)((readBytes * 100L) / totalBytes);
+                                    if (pct != lastPct)
+                                    {
+                                        lastPct = pct;
+                                        double mbRead = readBytes / (1024.0 * 1024.0);
+                                        double mbTotal = totalBytes / (1024.0 * 1024.0);
+                                        if (onProgress != null)
+                                        {
+                                            onProgress(pct, string.Format("Downloading Docker Desktop... {0}% ({1:F0} / {2:F0} MB)", pct, mbRead, mbTotal));
+                                        }
+                                        if (pct > 0 && pct % 25 == 0 && onLog != null)
+                                        {
+                                            onLog(string.Format("Docker Desktop download: {0}% ({1:F0} / {2:F0} MB)", pct, mbRead, mbTotal));
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (onLog != null) onLog("Download complete. Requesting Administrator permission (UAC) to install Docker Desktop...");
+                if (onProgress != null) onProgress(100, "Approve Windows Administrator prompt to install Docker Desktop...");
+
+                return await Task.Run(delegate()
+                {
+                    try
+                    {
+                        ProcessStartInfo psi = new ProcessStartInfo
+                        {
+                            FileName = tempInstaller,
+                            Arguments = "install --accept-license",
+                            UseShellExecute = true,
+                            Verb = "runas"
+                        };
+                        using (Process p = Process.Start(psi))
+                        {
+                            if (p == null) return -1;
+                            p.WaitForExit();
+                            return p.ExitCode;
+                        }
+                    }
+                    catch (System.ComponentModel.Win32Exception wex)
+                    {
+                        if (wex.NativeErrorCode == 1223)
+                        {
+                            if (onLog != null) onLog("[WARN] Administrator elevation (UAC) was cancelled by user.");
+                            return -1223;
+                        }
+                        if (onLog != null) onLog("[ERROR] Unable to start Docker installer: " + wex.Message);
+                        return -1;
+                    }
+                });
+            }
+            catch (Exception ex)
+            {
+                if (onLog != null) onLog("[ERROR] Docker Desktop download/install failed: " + ex.Message);
+                return -1;
+            }
+        }
+
         public static string FindWingetExe()
         {
             return FindExecutable("winget.exe", new string[]
@@ -530,11 +654,10 @@ namespace QuizApp.Launcher
                     }
                 }
 
-                // 3. Docker Desktop
+                // 3. Docker Desktop (require live engine OR valid Windows registry registration — never trust orphaned leftover binaries)
                 string dockerExe = FindDockerExe();
                 string dockerDesktop = FindDockerDesktopExe();
                 snap.DockerDesktopExe = dockerDesktop;
-                snap.DockerInstalled = dockerExe != null || dockerDesktop != null;
 
                 if (dockerExe != null)
                 {
@@ -546,6 +669,9 @@ namespace QuizApp.Launcher
                         snap.DockerVersion = dVer.Split('\n')[0].Trim();
                     }
                 }
+
+                bool registered = IsDockerDesktopRegistered();
+                snap.DockerInstalled = snap.DockerRunning || (dockerDesktop != null && registered);
 
                 // 4. Local Project Files
                 snap.PackagesReady = Directory.Exists(Path.Combine(rootDir, "node_modules"));
@@ -2096,48 +2222,63 @@ namespace QuizApp.Launcher
                 AppendLog("Node.js " + snap.NodeVersion + " installed and detected in PATH!");
             }
 
-            // Step 2: Docker Desktop
+            // Step 2: Docker Desktop (official elevated installer so HKLM registry keys & WSL2 register cleanly)
             if (!snap.DockerInstalled)
             {
-                Dispatcher.Invoke(delegate { _rowDocker.Update(PrereqState.Installing, "Installing", "Installing Docker Desktop via winget..."); });
-                SetStepText("Installing Docker Desktop via Windows Package Manager...");
-                AppendLog("Docker Desktop not found. Installing automatically via winget (this may take a few minutes)...");
+                Dispatcher.Invoke(delegate { _rowDocker.Update(PrereqState.Installing, "Installing", "Downloading official Docker Desktop installer..."); });
+                SetStepText("Downloading official Docker Desktop installer...");
+                AppendLog("Docker Desktop is missing or incomplete. Launching official elevated installer...");
 
-                string winget = EnvironmentHelper.FindWingetExe();
-                if (winget != null)
+                int dCode = await EnvironmentHelper.InstallDockerDesktopElevatedAsync(
+                    delegate(double pct, string msg)
+                    {
+                        Dispatcher.BeginInvoke(new Action(delegate()
+                        {
+                            _progressBar.IsIndeterminate = false;
+                            _progressBar.Value = pct;
+                            _stepStatusText.Text = msg;
+                        }));
+                    },
+                    AppendLog);
+
+                EnvironmentHelper.RefreshProcessPath();
+                snap = await EnvironmentHelper.InspectEnvironmentAsync(_rootDir);
+
+                if (dCode == 3010)
                 {
-                    int dCode = await EnvironmentHelper.RunStreamingAsync(
-                        winget,
-                        "install --id Docker.DockerDesktop -e --accept-source-agreements --accept-package-agreements",
-                        _rootDir,
-                        AppendLog,
-                        null);
-
-                    EnvironmentHelper.RefreshProcessPath();
-                    snap = await EnvironmentHelper.InspectEnvironmentAsync(_rootDir);
-
-                    if (dCode != 0 && !snap.DockerInstalled)
-                    {
-                        AppendLog("[WARN] Docker Desktop automatic installation exited with code " + dCode + ".");
-                        ThemedNoticeModal.ShowInfo(
-                            this,
-                            "Docker Desktop Notice",
-                            "Docker Desktop could not be installed automatically. If you already run a local PostgreSQL 16 database, set DATABASE_URL in .env; otherwise install Docker Desktop from docker.com.",
-                            NoticeTone.Info);
-                    }
-                    else
-                    {
-                        AppendLog("Docker Desktop installed! Starting Docker Engine...");
-                    }
+                    Dispatcher.Invoke(delegate { _rowDocker.Update(PrereqState.Standby, "Restart PC", "Reboot Windows to finish Docker Desktop setup"); });
+                    AppendLog("[NOTICE] Docker Desktop installed and requires a Windows restart (exit code 3010) before starting.");
+                    ThemedNoticeModal.ShowInfo(
+                        this,
+                        "Restart Required for Docker Desktop",
+                        "Docker Desktop installed successfully, but Windows needs a restart to finish initializing WSL2 / Docker services.\n\nPlease restart Windows and re-open QuizApp.exe.",
+                        NoticeTone.Info);
+                    return false;
+                }
+                else if (dCode != 0 || !snap.DockerInstalled)
+                {
+                    Dispatcher.Invoke(delegate { _rowDocker.Update(PrereqState.Error, "Incomplete", "Requires Administrator install from docker.com"); });
+                    AppendLog("[WARN] Docker Desktop installation did not finish cleanly (exit code " + dCode + ").");
+                    bool openDocker = ThemedNoticeModal.Ask(
+                        this,
+                        "Docker Desktop Setup Required",
+                        dCode == -1223
+                            ? "Administrator approval (UAC) is required to install Docker Desktop cleanly.\n\nClick 'Retry' or download Docker Desktop manually from docker.com."
+                            : "Docker Desktop could not finish registering automatically (exit code " + dCode + ").\n\nOpen the official Docker Desktop download page to install it manually?",
+                        NoticeTone.Warning,
+                        "Open docker.com",
+                        "Cancel");
+                    if (openDocker) OpenUrl("https://www.docker.com/products/docker-desktop/");
+                    return false;
                 }
                 else
                 {
-                    AppendLog("[WARN] winget unavailable — please install Docker Desktop or configure local PostgreSQL in .env.");
+                    AppendLog("Docker Desktop installed and registered! Starting Docker Engine...");
                 }
             }
 
-            // Step 3: Start Docker Desktop if installed but stopped
-            if (snap.DockerInstalled && !snap.DockerRunning && !string.IsNullOrEmpty(snap.DockerDesktopExe))
+            // Step 3: Start Docker Desktop ONLY when properly registered and stopped
+            if (snap.DockerInstalled && !snap.DockerRunning && !string.IsNullOrEmpty(snap.DockerDesktopExe) && EnvironmentHelper.IsDockerDesktopRegistered())
             {
                 Dispatcher.Invoke(delegate { _rowDocker.Update(PrereqState.Installing, "Starting", "Launching Docker Desktop engine..."); });
                 SetStepText("Starting Docker Desktop and waiting for container engine...");
