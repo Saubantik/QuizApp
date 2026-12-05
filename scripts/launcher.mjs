@@ -208,6 +208,31 @@ async function waitForPostgresReady() {
   return false;
 }
 
+function isDockerPostgresSchemaReady() {
+  try {
+    const out = execSync(
+      'docker exec quizapp-postgres psql -U quizapp -d quizapp -tAc "SELECT to_regclass(\'public.\\"User\\"\');"',
+      { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }
+    ).trim();
+    return Boolean(out) && out.toLowerCase() !== "null";
+  } catch {
+    return false;
+  }
+}
+
+function getDockerPostgresQuestionCount() {
+  try {
+    const out = execSync(
+      'docker exec quizapp-postgres psql -U quizapp -d quizapp -tAc "SELECT count(*) FROM \\"Question\\";"',
+      { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }
+    ).trim();
+    const n = Number.parseInt(out, 10);
+    return Number.isFinite(n) ? n : 0;
+  } catch {
+    return 0;
+  }
+}
+
 async function ensureInfrastructure() {
   const envPath = path.join(ROOT, ".env");
   const envExample = path.join(ROOT, ".env.example");
@@ -248,10 +273,19 @@ async function ensureInfrastructure() {
   }
 
   const seededMarker = path.join(ROOT, ".quizapp-initialized");
-  if (!fs.existsSync(seededMarker)) {
-    log("Syncing database schema and seeding independent question bank...");
+  const needsSchemaPush = dockerOk ? !isDockerPostgresSchemaReady() : !fs.existsSync(seededMarker);
+  if (needsSchemaPush) {
+    log("Syncing PostgreSQL database schema (prisma db push)...");
     execSync("npx prisma db push", { cwd: ROOT, stdio: "inherit" });
+  }
+
+  const needsSeed = dockerOk ? getDockerPostgresQuestionCount() === 0 : !fs.existsSync(seededMarker);
+  if (needsSeed) {
+    log("Seeding independent 1,023-question academic bank...");
     execSync("npm run db:seed", { cwd: ROOT, stdio: "inherit" });
+  }
+
+  if (needsSchemaPush || needsSeed || !fs.existsSync(seededMarker)) {
     fs.writeFileSync(seededMarker, new Date().toISOString());
   }
 }
