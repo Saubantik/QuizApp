@@ -1877,7 +1877,16 @@ namespace QuizApp.Launcher
         private void AppendLog(string message)
         {
             if (string.IsNullOrWhiteSpace(message)) return;
-            string line = string.Format("[{0}] {1}", DateTime.Now.ToString("HH:mm:ss"), message.TrimEnd());
+            string cleaned = Regex.Replace(message, @"\x1B\[[0-9;?]*[A-Za-z]", "").Trim();
+            if (cleaned.Length == 0) return;
+            if (cleaned.Length <= 2 && (cleaned == "-" || cleaned == "\\" || cleaned == "|" || cleaned == "/")) return;
+            if (cleaned.IndexOf('\u2588') >= 0 || cleaned.IndexOf('\u2592') >= 0 || cleaned.IndexOf('\u2591') >= 0 || cleaned.IndexOf('\u2593') >= 0)
+            {
+                Match pm = Regex.Match(cleaned, @"(\d{1,3})\s*%");
+                if (pm.Success) SetStepText("Downloading package... " + pm.Groups[1].Value + "%");
+                return;
+            }
+            string line = string.Format("[{0}] {1}", DateTime.Now.ToString("HH:mm:ss"), cleaned);
             Dispatcher.BeginInvoke(new Action(delegate()
             {
                 if (_logBox.Text.Length > 28000)

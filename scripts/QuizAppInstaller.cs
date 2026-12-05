@@ -313,7 +313,9 @@ namespace QuizApp.Installer
                         UseShellExecute = false,
                         CreateNoWindow = true,
                         RedirectStandardOutput = true,
-                        RedirectStandardError = true
+                        RedirectStandardError = true,
+                        StandardOutputEncoding = Encoding.UTF8,
+                        StandardErrorEncoding = Encoding.UTF8
                     };
                     using (Process p = Process.Start(psi))
                     {
@@ -668,6 +670,7 @@ namespace QuizApp.Installer
                 string xaml =
                     "<Style xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' TargetType='ScrollBar'>" +
                     "  <Setter Property='Width' Value='8'/>" +
+                    "  <Setter Property='MinWidth' Value='8'/>" +
                     "  <Setter Property='Background' Value='Transparent'/>" +
                     "  <Setter Property='Template'><Setter.Value><ControlTemplate TargetType='ScrollBar'>" +
                     "    <Grid Background='Transparent'><Track Name='PART_Track' IsDirectionReversed='True'><Track.Thumb><Thumb>" +
@@ -1200,6 +1203,57 @@ namespace QuizApp.Installer
             }
         }
 
+        private Action<string> CreateWingetLogHandler(string label, double startPct, double spanPct)
+        {
+            int lastMilestone = -1;
+            return delegate(string rawLine)
+            {
+                if (string.IsNullOrWhiteSpace(rawLine)) return;
+                string cleaned = Regex.Replace(rawLine, @"\x1B\[[0-9;?]*[A-Za-z]", "").Trim();
+                if (cleaned.Length == 0) return;
+
+                // Ignore single-character spinner frames (- \ | /) and pure block characters
+                if (cleaned.Length <= 2 && (cleaned == "-" || cleaned == "\\" || cleaned == "|" || cleaned == "/")) return;
+
+                // Detect winget Unicode block progress bars (e.g., "██████ 47%" or "262 MB / 558 MB")
+                bool isProgressBar = cleaned.IndexOf('\u2588') >= 0 || cleaned.IndexOf('\u2592') >= 0
+                    || cleaned.IndexOf('\u2591') >= 0 || cleaned.IndexOf('\u2593') >= 0
+                    || Regex.IsMatch(cleaned, @"^\s*\d+(\.\d+)?\s*(KB|MB|GB)\s*/\s*\d+", RegexOptions.IgnoreCase);
+
+                Match pctMatch = Regex.Match(cleaned, @"(\d{1,3})\s*%");
+                Match sizeMatch = Regex.Match(cleaned, @"(\d+(\.\d+)?\s*(?:KB|MB|GB)\s*/\s*\d+(\.\d+)?\s*(?:KB|MB|GB))", RegexOptions.IgnoreCase);
+
+                if (isProgressBar || pctMatch.Success || sizeMatch.Success)
+                {
+                    if (pctMatch.Success)
+                    {
+                        int pct;
+                        if (int.TryParse(pctMatch.Groups[1].Value, out pct) && pct >= 0 && pct <= 100)
+                        {
+                            double barVal = startPct + (spanPct * pct / 100.0);
+                            string detail = sizeMatch.Success ? " (" + sizeMatch.Groups[1].Value + ")" : "";
+                            SetProgress(barVal, "Downloading " + label + "... " + pct + "%" + detail, false);
+                            int milestone = (pct / 25) * 25;
+                            if (milestone >= 25 && milestone > lastMilestone)
+                            {
+                                lastMilestone = milestone;
+                                AppendLog(label + " download progress: " + pct + "%" + detail);
+                            }
+                            return;
+                        }
+                    }
+                    if (sizeMatch.Success)
+                    {
+                        SetProgress(startPct + spanPct * 0.5, "Downloading " + label + " (" + sizeMatch.Groups[1].Value + ")...", true);
+                    }
+                    return;
+                }
+
+                // Log meaningful human-readable winget status lines only
+                AppendLog(cleaned);
+            };
+        }
+
         private void AppendLog(string msg)
         {
             if (string.IsNullOrWhiteSpace(msg)) return;
@@ -1307,23 +1361,23 @@ namespace QuizApp.Installer
                     string winget = SetupEngine.FindWinget();
                     if (!probe.GitReady)
                     {
-                        SetProgress(12, "Installing Git via winget...", true);
+                        SetProgress(8, "Installing Git via winget...", true);
                         AppendLog("Installing Git.Git...");
-                        await SetupEngine.RunStreamingAsync(winget, "install --id Git.Git -e --accept-package-agreements --accept-source-agreements --silent", null, AppendLog);
+                        await SetupEngine.RunStreamingAsync(winget, "install --id Git.Git -e --accept-package-agreements --accept-source-agreements --silent", null, CreateWingetLogHandler("Git", 8, 10));
                         SetupEngine.RefreshProcessPath();
                     }
                     if (!probe.NodeReady)
                     {
-                        SetProgress(24, "Installing Node.js LTS via winget...", true);
+                        SetProgress(18, "Installing Node.js LTS via winget...", true);
                         AppendLog("Installing OpenJS.NodeJS.LTS...");
-                        await SetupEngine.RunStreamingAsync(winget, "install --id OpenJS.NodeJS.LTS -e --accept-package-agreements --accept-source-agreements --silent", null, AppendLog);
+                        await SetupEngine.RunStreamingAsync(winget, "install --id OpenJS.NodeJS.LTS -e --accept-package-agreements --accept-source-agreements --silent", null, CreateWingetLogHandler("Node.js LTS", 18, 12));
                         SetupEngine.RefreshProcessPath();
                     }
                     if (!probe.DockerInstalled)
                     {
-                        SetProgress(36, "Installing Docker Desktop via winget...", true);
+                        SetProgress(30, "Installing Docker Desktop via winget...", true);
                         AppendLog("Installing Docker.DockerDesktop...");
-                        await SetupEngine.RunStreamingAsync(winget, "install --id Docker.DockerDesktop -e --accept-package-agreements --accept-source-agreements --silent", null, AppendLog);
+                        await SetupEngine.RunStreamingAsync(winget, "install --id Docker.DockerDesktop -e --accept-package-agreements --accept-source-agreements --silent", null, CreateWingetLogHandler("Docker Desktop", 30, 15));
                         SetupEngine.RefreshProcessPath();
                     }
                 }
