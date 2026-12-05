@@ -16,6 +16,8 @@
 [![Redis](https://img.shields.io/badge/Redis-7-DC382D?style=flat&logo=redis&logoColor=white)](https://redis.io/)
 [![Socket.IO](https://img.shields.io/badge/Socket.IO-4-010101?style=flat&logo=socket.io&logoColor=white)](https://socket.io/)
 [![Tests](https://img.shields.io/badge/Tests-Vitest%20%2B%20Playwright-6E9F18?style=flat)](docs/guides/TESTING.md)
+[![Latest Release](https://img.shields.io/github/v/release/Saubantik/QuizApp?style=flat&color=2563EB&label=Download)](https://github.com/Saubantik/QuizApp/releases/latest)
+[![Platform](https://img.shields.io/badge/Platforms-Windows%20%7C%20macOS%20%7C%20Linux-0F172A?style=flat)](#quick-start)
 
 [Quick Start](#quick-start) • [Features](#key-features) • [Architecture](#system-architecture) • [Project Structure](#project-structure) • [Documentation Hub](#documentation-hub) • [Troubleshooting](#troubleshooting) • [Project Team](#project-team)
 
@@ -131,22 +133,43 @@ Read the full architectural walkthrough and sequence/state diagrams in **[docs/a
 
 ---
 
-### Option 1 — Easiest on Windows: Native Desktop Control Center (`QuizApp.exe`)
+### Option 1 — Official Auto-Updating Installers (Windows · macOS · Linux)
 
-Double-click **`QuizApp.exe`** in the project root folder. It launches a native dark-mode **Windows Desktop Control Center** (zero `cmd.exe` console windows) that checks all prerequisites and installs missing ones automatically before starting QuizApp:
+Download the latest official release directly from **[GitHub Releases](https://github.com/Saubantik/QuizApp/releases/latest)** — no manual git cloning or CLI setup required:
+
+#### Windows — Native Auto-Updating Setup Wizard (`QuizApp-Setup.exe`)
+1. Download **[`QuizApp-Setup.exe`](https://github.com/Saubantik/QuizApp/releases/latest/download/QuizApp-Setup.exe)** and double-click it (per-user install, no administrator password needed).
+2. The dark-mode Setup Wizard detects missing prerequisites (**Git**, **Node.js v20+ LTS**, **Docker Desktop**) and installs them automatically via `winget`, fetches the latest GitHub Release (preserving `.env` and PostgreSQL data on upgrades), builds the production app, creates **Desktop & Start Menu shortcuts**, and registers cleanly in Windows Installed Apps.
+
+<p align="center">
+  <img src="docs/assets/installer-preview.png" alt="QuizApp Auto-Updating Windows Setup Wizard" width="760" />
+</p>
+
+#### macOS & Linux — One-Line Auto-Updating Installer
+Run in **Terminal** on macOS (Apple Silicon & Intel) or Linux:
+```bash
+curl -fsSL https://github.com/Saubantik/QuizApp/releases/latest/download/install-quizapp.sh | bash
+```
+On macOS, this installs missing tools via Homebrew, installs or upgrades `~/QuizApp` (preserving `.env` and database volumes), builds the app, and places a double-clickable **`Start QuizApp.command`** shortcut on your Desktop.
+
+---
+
+### Option 2 — Desktop Control Center (`QuizApp.exe` on Windows · `Start QuizApp.command` on macOS)
+
+After installation (or in a cloned folder), double-click **`QuizApp.exe`** on Windows or **`Start QuizApp.command`** on macOS (or run `npm run launch` on any OS):
 
 <p align="center">
   <img src="docs/assets/launcher-preview.png" alt="QuizApp Desktop Control Center" width="760" />
 </p>
 
-- **Automatic Prerequisite Check & One-Click Installer**: Verifies **Node.js (v20+)**, **Docker Desktop**, **npm dependencies & Prisma ORM**, **`.env` & 1,023-question database seed**, and the **Production Web Bundle**. If Node.js or Docker Desktop is missing, `QuizApp.exe` installs them automatically via Windows Package Manager (`winget`), refreshes `PATH`, initializes `.env` with a fresh cryptographic session secret, syncs the database, seeds the question bank, compiles the production bundle, and launches QuizApp in one click.
-- **Live Status, Quick Portals & Visual Controls**: Real-time service indicators (`:3000` with live PostgreSQL ping latency, `:4001`, Docker/DB), one-click **Learner Portal**, **Admin Portal**, and **API Spec** quick-jump buttons, a dark-themed streaming Activity Log (`Save` / `Copy` / `Clear`), single-instance window focus protection, and dark-themed modals for **Create Admin**, **Seed Demo Data**, and status confirmations (zero native white popups).
-- **Automatic Build-Sync Protection**: Tracks `.next/BUILD_ID`, automatically restarts stale servers if rebuilt, and stops running web processes cleanly before rebuilding so `ChunkLoadError` mismatches cannot occur.
-- **Headless CLI Mode**: Passing CLI flags runs headlessly without opening the GUI: `QuizApp.exe --start`, `QuizApp.exe --stop`, `QuizApp.exe --admin`, `QuizApp.exe --health`, `QuizApp.exe --backup`, `QuizApp.exe --rebuild`, `QuizApp.exe --ensure-setup`.
+- **Built-In GitHub Auto-Updater (`v1.3.0`)**: Automatically checks GitHub Releases on startup (or via **Check Updates** / `npm run launch -- --update`), safely stops running servers, pulls the latest release, rebuilds, and self-updates `QuizApp.exe` while preserving `.env` and PostgreSQL database volumes.
+- **Automatic Prerequisite Check & One-Click Installer**: Verifies **Node.js (v20+)**, **Docker Desktop**, **npm dependencies & Prisma ORM**, **`.env` & 1,023-question database seed**, and the **Production Web Bundle**. Installs missing tools automatically (`winget` on Windows, Homebrew on macOS).
+- **Live Status, Quick Portals & Visual Controls**: Real-time service indicators (`:3000` with live PostgreSQL ping latency, `:4001`, Docker/DB), one-click **Learner Portal**, **Admin Portal**, and **API Spec** quick-jump buttons, a dark-themed streaming Activity Log (`Save` / `Copy` / `Clear`), single-instance window focus protection, and dark-themed modals for **Create Admin**, **Seed Demo Data**, and status confirmations.
+- **Headless CLI Mode**: `QuizApp.exe --start`, `--stop`, `--admin`, `--health`, `--backup`, `--rebuild`, `--ensure-setup`, `--check-update`, `--update` (or cross-platform `npm run launch -- <flag>`).
 
 ---
 
-### Option 2 — Cross-Platform CLI (Windows / macOS / Linux)
+### Option 3 — Manual Cross-Platform CLI (Windows / macOS / Linux)
 
 ```bash
 # 1. Clone the repository
@@ -178,10 +201,10 @@ npm run realtime:dev
 
 ---
 
-### Option 3 — Production Docker Image
+### Option 4 — Production Docker Image
 
 ```bash
-docker build -t quizapp:1.0.0 .
+docker build -t quizapp:1.3.0 .
 ```
 See **[docs/guides/DEPLOYMENT.md](docs/guides/DEPLOYMENT.md)** for full production reverse-proxy, TLS, and environment configuration.
 
@@ -208,7 +231,8 @@ See **[docs/guides/DEPLOYMENT.md](docs/guides/DEPLOYMENT.md)** for full producti
 
 ```text
 QuizApp/
-├── QuizApp.exe                 # Native Windows WPF Desktop Control Center (auto-prereq installer + icon)
+├── QuizApp.exe                 # Native Windows WPF Desktop Control Center v1.3.0 (auto-updater + icon)
+├── Start QuizApp.command       # Double-clickable macOS one-click launcher (Homebrew prereq + auto-update)
 ├── prisma/
 │   ├── schema.prisma           # 44 normalized PostgreSQL models & 12 enums
 │   ├── seed.ts                 # Idempotent database seeder

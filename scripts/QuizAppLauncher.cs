@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Net;
 using System.Net.Http;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -123,9 +124,150 @@ namespace QuizApp.Launcher
         }
     }
 
+    public class ReleaseCheckInfo
+    {
+        public bool Ok;
+        public string CurrentVersion = "1.3.0";
+        public string LatestVersion = "1.3.0";
+        public string TagName = "v1.3.0";
+        public bool UpdateAvailable;
+        public string ReleaseUrl = "https://github.com/Saubantik/QuizApp/releases";
+        public string LauncherExeAssetUrl;
+        public string SetupExeAssetUrl;
+        public string ErrorMessage;
+    }
+
     public static class EnvironmentHelper
     {
+        public const string DefaultAppVersion = "1.3.0";
+        public const string LatestReleaseApiUrl = "https://api.github.com/repos/Saubantik/QuizApp/releases/latest";
         private static readonly HttpClient Http = new HttpClient { Timeout = TimeSpan.FromMilliseconds(1800) };
+        private static readonly HttpClient GitHubHttp = CreateGitHubHttpClient();
+
+        private static HttpClient CreateGitHubHttpClient()
+        {
+            try { ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12; } catch { }
+            HttpClient c = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+            c.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "QuizApp-ControlCenter/" + DefaultAppVersion);
+            c.DefaultRequestHeaders.TryAddWithoutValidation("Accept", "application/vnd.github+json");
+            return c;
+        }
+
+        public static string GetLocalVersion(string rootDir)
+        {
+            try
+            {
+                string verFile = Path.Combine(rootDir, ".quizapp-version");
+                if (File.Exists(verFile))
+                {
+                    string v = File.ReadAllText(verFile, Encoding.UTF8).Trim().TrimStart('v', 'V');
+                    if (!string.IsNullOrWhiteSpace(v)) return v;
+                }
+            }
+            catch { }
+            try
+            {
+                string pkgPath = Path.Combine(rootDir, "package.json");
+                if (File.Exists(pkgPath))
+                {
+                    Match m = Regex.Match(File.ReadAllText(pkgPath, Encoding.UTF8), "\"version\"\\s*:\\s*\"([^\"]+)\"");
+                    if (m.Success) return m.Groups[1].Value.Trim().TrimStart('v', 'V');
+                }
+            }
+            catch { }
+            return DefaultAppVersion;
+        }
+
+        public static int CompareSemver(string a, string b)
+        {
+            int[] pa = ParseSemver(a);
+            int[] pb = ParseSemver(b);
+            for (int i = 0; i < 3; i++)
+            {
+                if (pa[i] != pb[i]) return pa[i] > pb[i] ? 1 : -1;
+            }
+            return 0;
+        }
+
+        private static int[] ParseSemver(string raw)
+        {
+            int[] parts = new int[3];
+            if (string.IsNullOrWhiteSpace(raw)) return parts;
+            string clean = raw.Trim().TrimStart('v', 'V');
+            int dash = clean.IndexOf('-');
+            if (dash >= 0) clean = clean.Substring(0, dash);
+            string[] segs = clean.Split('.');
+            for (int i = 0; i < 3 && i < segs.Length; i++)
+            {
+                int n;
+                if (int.TryParse(segs[i], out n)) parts[i] = n;
+            }
+            return parts;
+        }
+
+        public static async Task<ReleaseCheckInfo> CheckLatestReleaseAsync(string rootDir)
+        {
+            ReleaseCheckInfo info = new ReleaseCheckInfo();
+            info.CurrentVersion = GetLocalVersion(rootDir);
+            info.LatestVersion = info.CurrentVersion;
+            info.TagName = "v" + info.CurrentVersion;
+            try
+            {
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                using (HttpResponseMessage res = await GitHubHttp.GetAsync(LatestReleaseApiUrl))
+                {
+                    if (!res.IsSuccessStatusCode)
+                    {
+                        info.ErrorMessage = "HTTP " + (int)res.StatusCode;
+                        return info;
+                    }
+                    string body = await res.Content.ReadAsStringAsync();
+                    Match tagM = Regex.Match(body, "\"tag_name\"\\s*:\\s*\"([^\"]+)\"");
+                    Match urlM = Regex.Match(body, "\"html_url\"\\s*:\\s*\"(https://github\\.com/Saubantik/QuizApp/releases/tag/[^\"]+)\"");
+                    if (tagM.Success)
+                    {
+                        info.TagName = tagM.Groups[1].Value.Trim();
+                        info.LatestVersion = info.TagName.TrimStart('v', 'V');
+                    }
+                    if (urlM.Success) info.ReleaseUrl = urlM.Groups[1].Value.Trim();
+
+                    Match exeM = Regex.Match(body, "\"browser_download_url\"\\s*:\\s*\"(https://[^\"]+/QuizApp\\.exe)\"");
+                    if (exeM.Success) info.LauncherExeAssetUrl = exeM.Groups[1].Value.Trim();
+
+                    Match setupM = Regex.Match(body, "\"browser_download_url\"\\s*:\\s*\"(https://[^\"]+/QuizApp-Setup\\.exe)\"");
+                    if (setupM.Success) info.SetupExeAssetUrl = setupM.Groups[1].Value.Trim();
+
+                    info.UpdateAvailable = CompareSemver(info.LatestVersion, info.CurrentVersion) > 0;
+                    info.Ok = true;
+                    return info;
+                }
+            }
+            catch (Exception ex)
+            {
+                info.ErrorMessage = ex.Message;
+                return info;
+            }
+        }
+
+        public static async Task<bool> DownloadFileAsync(string url, string destinationPath)
+        {
+            try
+            {
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                using (HttpClient dl = new HttpClient { Timeout = TimeSpan.FromMinutes(3) })
+                {
+                    dl.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "QuizApp-ControlCenter/" + DefaultAppVersion);
+                    byte[] bytes = await dl.GetByteArrayAsync(url);
+                    if (bytes == null || bytes.Length < 4096) return false;
+                    File.WriteAllBytes(destinationPath, bytes);
+                    return true;
+                }
+            }
+            catch
+            {
+                return false;
+            }
+        }
 
         public static void RefreshProcessPath()
         {
@@ -1048,7 +1190,12 @@ namespace QuizApp.Launcher
         private Border _headerStatusPill;
         private Ellipse _headerStatusDot;
         private TextBlock _headerStatusText;
+        private Button _updateCheckBtn;
         private Button _refreshBtn;
+        private Border _updateBanner;
+        private TextBlock _updateBannerText;
+        private Button _installUpdateBtn;
+        private ReleaseCheckInfo _latestReleaseInfo;
 
         // Hero action controls
         private TextBlock _heroTitle;
@@ -1112,10 +1259,12 @@ namespace QuizApp.Launcher
 
             Loaded += async delegate
             {
-                AppendLog("QuizApp Control Center v1.2.0 initialized.");
+                string ver = EnvironmentHelper.GetLocalVersion(_rootDir);
+                AppendLog("QuizApp Control Center v" + ver + " initialized.");
                 AppendLog("Scanning system prerequisites and live service health...");
                 await RefreshStatusAsync(true);
                 _pollTimer.Start();
+                await CheckForUpdatesAsync(false);
             };
 
             Closing += delegate(object sender, System.ComponentModel.CancelEventArgs e)
@@ -1197,6 +1346,7 @@ namespace QuizApp.Launcher
         {
             Grid rootGrid = new Grid { Background = UiTheme.BgCanvas };
             rootGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // Header
+            rootGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // Optional Update Banner
             rootGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // Hero Strip
             rootGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // 2-column dashboard (never clips!)
             rootGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star), MinHeight = 115 }); // Activity Console flexes
@@ -1266,7 +1416,7 @@ namespace QuizApp.Launcher
                 Margin = new Thickness(8, 0, 0, 0),
                 VerticalAlignment = VerticalAlignment.Center
             };
-            verPill.Child = new TextBlock { Text = "v1.2.0", FontSize = 10.5, FontWeight = FontWeights.SemiBold, Foreground = UiTheme.PillBlueText };
+            verPill.Child = new TextBlock { Text = "v" + EnvironmentHelper.GetLocalVersion(_rootDir), FontSize = 10.5, FontWeight = FontWeights.SemiBold, Foreground = UiTheme.PillBlueText };
             titleTopRow.Children.Add(verPill);
 
             titleStack.Children.Add(titleTopRow);
@@ -1298,6 +1448,11 @@ namespace QuizApp.Launcher
             _headerStatusPill.Child = pillContent;
             headerRight.Children.Add(_headerStatusPill);
 
+            _updateCheckBtn = UiTheme.CreateStyledButton("Check Updates", UiTheme.BgCard, UiTheme.BorderSubtle, UiTheme.PillBlueText, UiTheme.BorderSubtle, 32, 11.5, FontWeights.Medium);
+            _updateCheckBtn.Margin = new Thickness(0, 0, 8, 0);
+            _updateCheckBtn.Click += async delegate { await CheckForUpdatesAsync(true); };
+            headerRight.Children.Add(_updateCheckBtn);
+
             _refreshBtn = UiTheme.CreateStyledButton("Refresh", UiTheme.BgCard, UiTheme.BorderSubtle, UiTheme.TextPrimary, UiTheme.BorderSubtle, 32, 12, FontWeights.Medium);
             _refreshBtn.Click += async delegate { await RefreshStatusAsync(true); };
             headerRight.Children.Add(_refreshBtn);
@@ -1307,6 +1462,52 @@ namespace QuizApp.Launcher
             header.Child = headerGrid;
             Grid.SetRow(header, 0);
             rootGrid.Children.Add(header);
+
+            // ================= ROW 1: AUTO-UPDATE BANNER (HIDDEN UNTIL NEW RELEASE FOUND) =================
+            _updateBanner = new Border
+            {
+                Background = UiTheme.PillBlueBg,
+                BorderBrush = UiTheme.BrushFrom("#1D4ED8"),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(10),
+                Margin = new Thickness(24, 10, 24, 0),
+                Padding = new Thickness(14, 9, 14, 9),
+                Visibility = Visibility.Collapsed
+            };
+            Grid updGrid = new Grid();
+            updGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            updGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            _updateBannerText = new TextBlock
+            {
+                Text = "A new QuizApp release is available.",
+                FontSize = 12,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = UiTheme.PillBlueText,
+                VerticalAlignment = VerticalAlignment.Center,
+                TextWrapping = TextWrapping.Wrap
+            };
+            Grid.SetColumn(_updateBannerText, 0);
+            updGrid.Children.Add(_updateBannerText);
+
+            StackPanel updBtns = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            Button relNotesBtn = UiTheme.CreateStyledButton("Release Notes", UiTheme.BgCard, UiTheme.BorderSubtle, UiTheme.TextPrimary, UiTheme.BorderSubtle, 28, 11, FontWeights.Medium);
+            relNotesBtn.Margin = new Thickness(10, 0, 8, 0);
+            relNotesBtn.Click += delegate
+            {
+                string target = (_latestReleaseInfo != null && !string.IsNullOrEmpty(_latestReleaseInfo.ReleaseUrl))
+                    ? _latestReleaseInfo.ReleaseUrl
+                    : "https://github.com/Saubantik/QuizApp/releases";
+                OpenUrl(target);
+            };
+            _installUpdateBtn = UiTheme.CreateStyledButton("Install Update Now", UiTheme.AccentBlue, UiTheme.AccentBlueHover, Brushes.White, null, 28, 11, FontWeights.SemiBold);
+            _installUpdateBtn.Click += async delegate { await HandleApplyUpdateAsync(); };
+            updBtns.Children.Add(relNotesBtn);
+            updBtns.Children.Add(_installUpdateBtn);
+            Grid.SetColumn(updBtns, 1);
+            updGrid.Children.Add(updBtns);
+            _updateBanner.Child = updGrid;
+            Grid.SetRow(_updateBanner, 1);
+            rootGrid.Children.Add(_updateBanner);
 
             // ================= ROW 1: HERO ACTION CARD =================
             Border heroCard = new Border
@@ -1382,7 +1583,7 @@ namespace QuizApp.Launcher
             heroStack.Children.Add(_stepStatusText);
 
             heroCard.Child = heroStack;
-            Grid.SetRow(heroCard, 1);
+            Grid.SetRow(heroCard, 2);
             rootGrid.Children.Add(heroCard);
 
             // ================= ROW 2: TWO-COLUMN BODY =================
@@ -1550,7 +1751,7 @@ namespace QuizApp.Launcher
             Grid.SetColumn(rightCard, 2);
             bodyGrid.Children.Add(rightCard);
 
-            Grid.SetRow(bodyGrid, 2);
+            Grid.SetRow(bodyGrid, 3);
             rootGrid.Children.Add(bodyGrid);
 
             // ================= ROW 3: ACTIVITY CONSOLE =================
@@ -1625,7 +1826,7 @@ namespace QuizApp.Launcher
             };
             logDock.Children.Add(_logBox);
             logCard.Child = logDock;
-            Grid.SetRow(logCard, 3);
+            Grid.SetRow(logCard, 4);
             rootGrid.Children.Add(logCard);
 
             // ================= ROW 4: FOOTER =================
@@ -1652,7 +1853,7 @@ namespace QuizApp.Launcher
             Grid.SetColumn(teamCredit, 1);
             footer.Children.Add(teamCredit);
 
-            Grid.SetRow(footer, 4);
+            Grid.SetRow(footer, 5);
             rootGrid.Children.Add(footer);
 
             Content = rootGrid;
@@ -1700,6 +1901,8 @@ namespace QuizApp.Launcher
             {
                 _primaryActionBtn.IsEnabled = !busy;
                 _stopBtn.IsEnabled = !busy && (_lastSnapshot.WebRunning || _lastSnapshot.RealtimeRunning);
+                _updateCheckBtn.IsEnabled = !busy;
+                _installUpdateBtn.IsEnabled = !busy;
                 _refreshBtn.IsEnabled = !busy;
                 _prereqInstallBtn.IsEnabled = !busy;
                 _btnAdmin.IsEnabled = !busy;
@@ -2258,6 +2461,151 @@ namespace QuizApp.Launcher
             {
                 SetBusy(false, null, false);
             }
+        }
+
+        private async Task CheckForUpdatesAsync(bool interactive)
+        {
+            if (interactive) SetStepText("Checking GitHub Releases for updates...");
+            ReleaseCheckInfo info = await EnvironmentHelper.CheckLatestReleaseAsync(_rootDir);
+            _latestReleaseInfo = info;
+
+            if (!info.Ok)
+            {
+                if (interactive)
+                {
+                    AppendLog("Update check unavailable: " + (info.ErrorMessage ?? "offline"));
+                    SetStepText("Unable to reach GitHub Releases.");
+                    ThemedNoticeModal.ShowInfo(
+                        this,
+                        "Update Check Unavailable",
+                        "Could not contact GitHub Releases right now.\nCheck your internet connection and try again.\n\nCurrent installed version: v" + info.CurrentVersion,
+                        NoticeTone.Warning);
+                }
+                return;
+            }
+
+            if (info.UpdateAvailable)
+            {
+                AppendLog("New QuizApp release detected on GitHub: " + info.TagName + " (installed: v" + info.CurrentVersion + ").");
+                Dispatcher.Invoke(delegate
+                {
+                    _updateBannerText.Text = "Update Available: QuizApp " + info.TagName + " is ready (installed: v" + info.CurrentVersion + "). Your database and .env are preserved.";
+                    _updateBanner.Visibility = Visibility.Visible;
+                });
+                if (interactive)
+                {
+                    SetStepText("Update available: " + info.TagName);
+                    bool go = ThemedNoticeModal.Ask(
+                        this,
+                        "Update Available (" + info.TagName + ")",
+                        "QuizApp " + info.TagName + " is available on GitHub Releases (current: v" + info.CurrentVersion + ").\n\nInstall the update automatically now? Your .env secrets and PostgreSQL database will be preserved.",
+                        NoticeTone.Info,
+                        "Install Update",
+                        "Later");
+                    if (go) await HandleApplyUpdateAsync();
+                }
+            }
+            else if (interactive)
+            {
+                AppendLog("QuizApp v" + info.CurrentVersion + " is up to date (latest release: " + info.TagName + ").");
+                SetStepText("QuizApp v" + info.CurrentVersion + " is up to date.");
+                ThemedNoticeModal.ShowInfo(
+                    this,
+                    "Up to Date",
+                    "You are already running the latest release of QuizApp (v" + info.CurrentVersion + ").",
+                    NoticeTone.Success);
+            }
+        }
+
+        private async Task HandleApplyUpdateAsync()
+        {
+            if (_isBusy) return;
+            ReleaseCheckInfo info = _latestReleaseInfo ?? await EnvironmentHelper.CheckLatestReleaseAsync(_rootDir);
+            if (!info.Ok)
+            {
+                ThemedNoticeModal.ShowInfo(this, "Update Failed", "Could not contact GitHub Releases.", NoticeTone.Error);
+                return;
+            }
+
+            SetBusy(true, "Updating QuizApp to " + info.TagName + " (preserving .env & database)...", true);
+            try
+            {
+                string nodePath = EnvironmentHelper.FindNodeExe();
+                if (string.IsNullOrEmpty(nodePath))
+                {
+                    ThemedNoticeModal.ShowInfo(this, "Node.js Required", "Node.js v20+ is required to run the update.", NoticeTone.Warning);
+                    return;
+                }
+
+                AppendLog("Starting safe auto-update to " + info.TagName + "...");
+                int code = await EnvironmentHelper.RunStreamingAsync(
+                    nodePath,
+                    "\"" + _launcherScript + "\" --update",
+                    _rootDir,
+                    AppendLog,
+                    null);
+
+                if (code != 0)
+                {
+                    SetStepText("Auto-update encountered an error — inspect Activity Log.");
+                    ThemedNoticeModal.ShowInfo(
+                        this,
+                        "Update Incomplete",
+                        "Automatic git/build update did not complete cleanly. Check the Activity Log or download QuizApp-Setup.exe from GitHub Releases.",
+                        NoticeTone.Warning);
+                    return;
+                }
+
+                // If release includes an updated QuizApp.exe binary, self-swap cleanly on relaunch
+                bool selfSwap = false;
+                if (!string.IsNullOrEmpty(info.LauncherExeAssetUrl))
+                {
+                    string currentExe = Process.GetCurrentProcess().MainModule.FileName;
+                    string stagedExe = currentExe + ".new";
+                    AppendLog("Downloading updated QuizApp.exe desktop binary from GitHub Release...");
+                    if (await EnvironmentHelper.DownloadFileAsync(info.LauncherExeAssetUrl, stagedExe))
+                    {
+                        selfSwap = true;
+                        AppendLog("Staged updated QuizApp.exe for automatic relaunch.");
+                        string bat = Path.Combine(Path.GetTempPath(), "quizapp-self-update.cmd");
+                        File.WriteAllText(
+                            bat,
+                            "@echo off\r\n" +
+                            "timeout /t 2 /nobreak >nul\r\n" +
+                            "move /y \"" + stagedExe + "\" \"" + currentExe + "\" >nul\r\n" +
+                            "start \"\" \"" + currentExe + "\"\r\n" +
+                            "del \"%~f0\"\r\n",
+                            Encoding.ASCII);
+                        Process.Start(new ProcessStartInfo
+                        {
+                            FileName = "cmd.exe",
+                            Arguments = "/c \"" + bat + "\"",
+                            UseShellExecute = false,
+                            CreateNoWindow = true
+                        });
+                    }
+                }
+
+                Dispatcher.Invoke(delegate { _updateBanner.Visibility = Visibility.Collapsed; });
+                SetStepText("QuizApp successfully updated to " + info.TagName + "!");
+                ThemedNoticeModal.ShowInfo(
+                    this,
+                    "Update Complete",
+                    selfSwap
+                        ? "QuizApp has been updated to " + info.TagName + ".\n\nThe Control Center will now restart with the updated binary."
+                        : "QuizApp has been updated to " + info.TagName + " and rebuilt cleanly!\nClick Launch QuizApp to start the new version.",
+                    NoticeTone.Success);
+
+                if (selfSwap)
+                {
+                    Dispatcher.Invoke(delegate { Close(); });
+                }
+            }
+            finally
+            {
+                SetBusy(false, null, false);
+            }
+            await RefreshStatusAsync(false);
         }
 
         private static void OpenUrl(string target)

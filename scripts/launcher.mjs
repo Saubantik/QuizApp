@@ -1,6 +1,7 @@
 import { execSync, spawn } from "child_process";
 import crypto from "crypto";
 import fs from "fs";
+import os from "os";
 import path from "path";
 import readline from "readline/promises";
 import { stdin as input, stdout as output } from "process";
@@ -8,8 +9,50 @@ import { stdin as input, stdout as output } from "process";
 const ROOT = process.cwd();
 const LOG_DIR = path.join(ROOT, "logs");
 const PID_FILE = path.join(ROOT, ".quizapp-pids.json");
+const VERSION_FILE = path.join(ROOT, ".quizapp-version");
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 const REALTIME_URL = "http://localhost:4001/health";
+const GITHUB_REPO = "Saubantik/QuizApp";
+const LATEST_RELEASE_API = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`;
+const IS_WIN = process.platform === "win32";
+const IS_MAC = process.platform === "darwin";
+
+function getLocalVersion() {
+  try {
+    if (fs.existsSync(VERSION_FILE)) {
+      const v = fs.readFileSync(VERSION_FILE, "utf8").trim().replace(/^v/i, "");
+      if (v) return v;
+    }
+  } catch {
+    // ignore
+  }
+  try {
+    const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
+    if (pkg?.version) return String(pkg.version).trim().replace(/^v/i, "");
+  } catch {
+    // ignore
+  }
+  return "1.3.0";
+}
+
+function compareSemver(a, b) {
+  const pa = String(a || "0.0.0")
+    .replace(/^v/i, "")
+    .split("-")[0]
+    .split(".")
+    .map((n) => Number.parseInt(n, 10) || 0);
+  const pb = String(b || "0.0.0")
+    .replace(/^v/i, "")
+    .split("-")[0]
+    .split(".")
+    .map((n) => Number.parseInt(n, 10) || 0);
+  for (let i = 0; i < 3; i++) {
+    const da = pa[i] || 0;
+    const db = pb[i] || 0;
+    if (da !== db) return da > db ? 1 : -1;
+  }
+  return 0;
+}
 
 const ARGS = new Set(process.argv.slice(2));
 const CHECK_ONLY = ARGS.has("--check-only");
@@ -22,6 +65,8 @@ const FLAG_REBUILD = ARGS.has("--rebuild");
 const FLAG_DEMO_SEED = ARGS.has("--demo-seed");
 const FLAG_HEALTH = ARGS.has("--health");
 const FLAG_ENSURE_SETUP = ARGS.has("--ensure-setup");
+const FLAG_CHECK_UPDATE = ARGS.has("--check-update");
+const FLAG_UPDATE = ARGS.has("--update");
 
 fs.mkdirSync(LOG_DIR, { recursive: true });
 
@@ -46,7 +91,13 @@ async function isHealthy(url) {
 
 function openBrowser(url) {
   try {
-    spawn("cmd", ["/c", "start", "", url], { detached: true, stdio: "ignore" }).unref();
+    if (IS_WIN) {
+      spawn("cmd", ["/c", "start", "", url], { detached: true, stdio: "ignore" }).unref();
+    } else if (IS_MAC) {
+      spawn("open", [url], { detached: true, stdio: "ignore" }).unref();
+    } else {
+      spawn("xdg-open", [url], { detached: true, stdio: "ignore" }).unref();
+    }
   } catch {
     log(`Open your browser manually at ${url}`);
   }
@@ -64,14 +115,14 @@ function isDockerReady() {
 async function ensureDocker() {
   if (isDockerReady()) return true;
 
-  const candidates = [
-    path.join(process.env.LOCALAPPDATA || "", "Programs", "DockerDesktop", "Docker Desktop.exe"),
-    "C:\\Program Files\\Docker\\Docker\\Docker Desktop.exe",
-  ];
-  const exe = candidates.find((p) => p && fs.existsSync(p));
-  if (exe) {
-    log("Starting Docker Desktop...");
-    if (process.platform === "win32") {
+  if (IS_WIN) {
+    const candidates = [
+      path.join(process.env.LOCALAPPDATA || "", "Programs", "DockerDesktop", "Docker Desktop.exe"),
+      "C:\\Program Files\\Docker\\Docker\\Docker Desktop.exe",
+    ];
+    const exe = candidates.find((p) => p && fs.existsSync(p));
+    if (exe) {
+      log("Starting Docker Desktop...");
       try {
         const q = `'${exe.replace(/'/g, "''")}'`;
         execSync(`powershell -NoProfile -Command "Start-Process -FilePath ${q}"`, {
@@ -80,18 +131,45 @@ async function ensureDocker() {
       } catch {
         spawn(exe, [], { detached: true, stdio: "ignore" }).unref();
       }
-    } else {
-      spawn(exe, [], { detached: true, stdio: "ignore" }).unref();
-    }
-    for (let i = 0; i < 45; i++) {
-      await sleep(2000);
-      if (isDockerReady()) {
-        log("Docker Desktop is ready.");
-        return true;
+      for (let i = 0; i < 45; i++) {
+        await sleep(2000);
+        if (isDockerReady()) {
+          log("Docker Desktop is ready.");
+          return true;
+        }
       }
     }
+    return false;
   }
-  return false;
+
+  if (IS_MAC) {
+    const macApps = ["/Applications/Docker.app", path.join(os.homedir(), "Applications", "Docker.app")];
+    if (macApps.some((p) => fs.existsSync(p))) {
+      log("Starting Docker Desktop for macOS...");
+      try {
+        spawn("open", ["-a", "Docker"], { detached: true, stdio: "ignore" }).unref();
+      } catch {
+        // ignore
+      }
+      for (let i = 0; i < 45; i++) {
+        await sleep(2000);
+        if (isDockerReady()) {
+          log("Docker Desktop is ready.");
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  // Linux: attempt systemd docker service if accessible
+  try {
+    execSync("systemctl start docker", { stdio: "ignore" });
+    await sleep(2000);
+    return isDockerReady();
+  } catch {
+    return false;
+  }
 }
 
 async function waitForPostgresReady() {
@@ -134,7 +212,7 @@ async function ensureInfrastructure() {
     log("Waiting for PostgreSQL to accept connections...");
     await waitForPostgresReady();
   } else {
-    log("[WARN] Docker Desktop is not running. Using existing DATABASE_URL.");
+    log("[WARN] Docker Engine is not running. Using existing DATABASE_URL.");
   }
 
   if (!fs.existsSync(path.join(ROOT, "node_modules"))) {
@@ -166,18 +244,36 @@ function getCurrentBuildId() {
   }
 }
 
+function killPidCrossPlatform(pid) {
+  if (!pid || !Number.isFinite(Number(pid))) return;
+  const numPid = Number(pid);
+  if (IS_WIN) {
+    try {
+      execSync(`taskkill /PID ${numPid} /T /F`, { stdio: "ignore" });
+    } catch {
+      // already exited
+    }
+    return;
+  }
+
+  // POSIX (macOS / Linux): kill detached process group first, then direct PID
+  try {
+    process.kill(-numPid, "SIGTERM");
+  } catch {
+    try {
+      process.kill(numPid, "SIGTERM");
+    } catch {
+      // already exited
+    }
+  }
+}
+
 function stopAppProcessesOnly() {
   if (fs.existsSync(PID_FILE)) {
     try {
       const pids = JSON.parse(fs.readFileSync(PID_FILE, "utf8"));
       for (const pid of [pids.webPid, pids.realtimePid]) {
-        if (pid) {
-          try {
-            execSync(`taskkill /PID ${pid} /T /F`, { stdio: "ignore" });
-          } catch {
-            // Process may already have exited
-          }
-        }
+        killPidCrossPlatform(pid);
       }
     } finally {
       try {
@@ -188,22 +284,44 @@ function stopAppProcessesOnly() {
     }
   }
 
-  // Also clean up any orphaned QuizApp Next.js/realtime process bound on ports 3000 or 4001
-  try {
-    const escapedRoot = ROOT.replace(/'/g, "''");
-    const ps = `Get-NetTCPConnection -LocalPort 3000,4001 -State Listen -ErrorAction SilentlyContinue | ForEach-Object { $p = Get-CimInstance Win32_Process -Filter ('ProcessId=' + $_.OwningProcess) -ErrorAction SilentlyContinue; if ($p -and $p.CommandLine -like '*${escapedRoot}*') { Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue } }`;
-    execSync(`powershell -NoProfile -Command "${ps}"`, { stdio: "ignore" });
-  } catch {
-    // ignore
+  // Clean up any orphaned QuizApp Next.js/realtime process bound on ports 3000 or 4001
+  if (IS_WIN) {
+    try {
+      const escapedRoot = ROOT.replace(/'/g, "''");
+      const ps = `Get-NetTCPConnection -LocalPort 3000,4001 -State Listen -ErrorAction SilentlyContinue | ForEach-Object { $p = Get-CimInstance Win32_Process -Filter ('ProcessId=' + $_.OwningProcess) -ErrorAction SilentlyContinue; if ($p -and $p.CommandLine -like '*${escapedRoot}*') { Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue } }`;
+      execSync(`powershell -NoProfile -Command "${ps}"`, { stdio: "ignore" });
+    } catch {
+      // ignore
+    }
+  } else {
+    try {
+      const raw = execSync("lsof -ti :3000 -ti :4001 2>/dev/null || true", {
+        encoding: "utf8",
+      }).trim();
+      const seen = new Set();
+      for (const line of raw.split(/\r?\n/)) {
+        const pid = Number.parseInt(line.trim(), 10);
+        if (!Number.isFinite(pid) || seen.has(pid)) continue;
+        seen.add(pid);
+        try {
+          const cmd = execSync(`ps -p ${pid} -o command=`, { encoding: "utf8" });
+          if (cmd.includes(ROOT) || cmd.includes("quizapp") || cmd.includes("realtime.ts")) {
+            process.kill(pid, "SIGTERM");
+          }
+        } catch {
+          // ignore
+        }
+      }
+    } catch {
+      // ignore
+    }
   }
 }
 
 function spawnDetachedService(exePath, args) {
-  if (process.platform === "win32") {
+  if (IS_WIN) {
     const q = (s) => `'${String(s).replace(/'/g, "''")}'`;
     const argArray = args.map((a) => q(a)).join(",");
-    // Start-Process without stream redirection uses ShellExecuteEx (bInheritHandles=FALSE),
-    // preventing background servers from inheriting parent CLI/GUI stdout pipe handles.
     const psCmd =
       `$p = Start-Process -FilePath ${q(exePath)} -ArgumentList @(${argArray}) ` +
       `-WorkingDirectory ${q(ROOT)} -WindowStyle Hidden -PassThru; ` +
@@ -220,11 +338,131 @@ function spawnDetachedService(exePath, args) {
   const proc = spawn(exePath, args, {
     cwd: ROOT,
     detached: true,
-    windowsHide: true,
     stdio: "ignore",
   });
   proc.unref();
   return proc.pid ?? null;
+}
+
+async function fetchLatestReleaseInfo() {
+  const currentVersion = getLocalVersion();
+  try {
+    const res = await fetch(LATEST_RELEASE_API, {
+      headers: {
+        Accept: "application/vnd.github+json",
+        "User-Agent": `QuizApp-Launcher/${currentVersion}`,
+      },
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!res.ok) {
+      return { ok: false, currentVersion, reason: `HTTP ${res.status}` };
+    }
+    const data = await res.json();
+    const tagName = String(data?.tag_name || "").trim();
+    const latestVersion = tagName.replace(/^v/i, "");
+    const updateAvailable = latestVersion ? compareSemver(latestVersion, currentVersion) > 0 : false;
+    return {
+      ok: true,
+      currentVersion,
+      latestVersion: latestVersion || currentVersion,
+      tagName: tagName || `v${currentVersion}`,
+      updateAvailable,
+      releaseUrl: data?.html_url || `https://github.com/${GITHUB_REPO}/releases`,
+      releaseName: data?.name || tagName,
+      publishedAt: data?.published_at || null,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      currentVersion,
+      reason: err instanceof Error ? err.message : "Network unavailable",
+    };
+  }
+}
+
+async function runCheckUpdate() {
+  const info = await fetchLatestReleaseInfo();
+  if (!info.ok) {
+    console.log(
+      JSON.stringify(
+        {
+          status: "OFFLINE",
+          currentVersion: info.currentVersion,
+          message: `Unable to reach GitHub Releases (${info.reason}).`,
+        },
+        null,
+        2
+      )
+    );
+    return info;
+  }
+  console.log(
+    JSON.stringify(
+      {
+        status: info.updateAvailable ? "UPDATE_AVAILABLE" : "UP_TO_DATE",
+        currentVersion: info.currentVersion,
+        latestVersion: info.latestVersion,
+        tagName: info.tagName,
+        releaseUrl: info.releaseUrl,
+      },
+      null,
+      2
+    )
+  );
+  return info;
+}
+
+async function runAutoUpdate() {
+  log("Checking GitHub Releases for QuizApp updates...");
+  const info = await fetchLatestReleaseInfo();
+  if (!info.ok) {
+    log(`[WARN] Could not contact GitHub Releases (${info.reason}).`);
+    return false;
+  }
+  if (!info.updateAvailable) {
+    log(`QuizApp v${info.currentVersion} is already up to date (latest: ${info.tagName}).`);
+    return true;
+  }
+
+  log(`New release detected: ${info.tagName} (current: v${info.currentVersion}). Starting safe auto-update...`);
+  log("Stopping QuizApp services (preserving .env and PostgreSQL database volumes)...");
+  stopAppProcessesOnly();
+  await sleep(600);
+
+  if (fs.existsSync(path.join(ROOT, ".git"))) {
+    log("Fetching latest commits and tags from GitHub...");
+    execSync("git fetch --tags origin", { cwd: ROOT, stdio: "inherit" });
+    execSync("git pull --ff-only origin main", { cwd: ROOT, stdio: "inherit" });
+  } else {
+    log(
+      `[WARN] This folder is not a Git repository. Download the latest installer from ${info.releaseUrl}`
+    );
+    return false;
+  }
+
+  log("Synchronizing Node.js dependencies...");
+  execSync("npm install", { cwd: ROOT, stdio: "inherit" });
+
+  log("Regenerating Prisma ORM client...");
+  execSync("npx prisma generate", { cwd: ROOT, stdio: "inherit" });
+
+  if (isDockerReady()) {
+    log("Applying any database schema updates...");
+    try {
+      execSync("docker compose --profile full up -d postgres redis", { cwd: ROOT, stdio: "inherit" });
+      await waitForPostgresReady();
+      execSync("npx prisma db push", { cwd: ROOT, stdio: "inherit" });
+    } catch {
+      log("[WARN] Skipped live database push (will synchronize automatically on next start).");
+    }
+  }
+
+  log("Rebuilding optimized Next.js production bundle...");
+  execSync("npm run build", { cwd: ROOT, stdio: "inherit" });
+
+  fs.writeFileSync(VERSION_FILE, info.latestVersion + "\n", "utf8");
+  log(`QuizApp successfully updated to ${info.tagName}!`);
+  return true;
 }
 
 async function startQuizApp() {
@@ -254,7 +492,6 @@ async function startQuizApp() {
     return;
   }
 
-  // Ensure no orphaned QuizApp server occupies port 3000/4001 before spawning
   stopAppProcessesOnly();
   await sleep(400);
 
@@ -300,7 +537,7 @@ async function startQuizApp() {
     log(`QuizApp is ready at ${APP_URL}!`);
     if (!NO_BROWSER) openBrowser(APP_URL);
   } else {
-    log("[WARN] Server did not respond to /api/health within 45s. Check logs\\web.log.");
+    log(`[WARN] Server did not respond to /api/health within 45s. Check ${path.join("logs", "launcher.log")}.`);
   }
 }
 
@@ -324,7 +561,6 @@ async function stopQuizApp() {
 
 async function createAdminInteractive() {
   await ensureInfrastructure();
-  // Wait briefly for Postgres to accept connections
   await sleep(1500);
   const tsxBin = path.join(ROOT, "node_modules", "tsx", "dist", "cli.mjs");
   execSync(`"${process.execPath}" "${tsxBin}" "${path.join(ROOT, "scripts", "admin-create.ts")}"`, {
@@ -406,6 +642,8 @@ async function runRebuild() {
 }
 
 async function interactiveMenu() {
+  const ver = getLocalVersion();
+  const osLabel = IS_WIN ? "Windows" : IS_MAC ? "macOS" : "Linux";
   while (true) {
     const [webUp, rtUp] = await Promise.all([
       isHealthy(`${APP_URL}/api/health`),
@@ -414,8 +652,8 @@ async function interactiveMenu() {
     const dockerUp = isDockerReady();
 
     console.log("\n============================================================");
-    console.log("          QuizApp — Control Launcher (v1.0.0)");
-    console.log("          Learn. Challenge. Improve.");
+    console.log(`       QuizApp — Cross-Platform Launcher (v${ver} · ${osLabel})`);
+    console.log("       Learn. Challenge. Improve.");
     console.log("============================================================");
     console.log(
       `  Status: Web [${webUp ? "RUNNING" : "STOPPED"}] | Realtime [${rtUp ? "RUNNING" : "STOPPED"}] | Docker [${dockerUp ? "ON" : "OFF"}]`
@@ -429,11 +667,12 @@ async function interactiveMenu() {
     console.log("  [6] Backup Database (PostgreSQL SQL dump)");
     console.log("  [7] Seed University Demo Data (classroom, exam, demo users)");
     console.log("  [8] Rebuild Production App (npm run build)");
+    console.log("  [9] Check for Updates & Auto-Update from GitHub Releases");
     console.log("  [0] Exit Launcher");
     console.log("============================================================");
 
     const rl = readline.createInterface({ input, output });
-    const choice = (await rl.question("Select an option [0-8]: ")).trim();
+    const choice = (await rl.question("Select an option [0-9]: ")).trim();
     rl.close();
 
     try {
@@ -453,11 +692,13 @@ async function interactiveMenu() {
         await runDemoSeed();
       } else if (choice === "8") {
         await runRebuild();
+      } else if (choice === "9") {
+        await runAutoUpdate();
       } else if (choice === "0") {
         console.log("Goodbye!");
         break;
       } else {
-        console.log("Invalid selection. Choose a number from 0 to 8.");
+        console.log("Invalid selection. Choose a number from 0 to 9.");
       }
     } catch (err) {
       log(`[ERROR] Action failed: ${err instanceof Error ? err.message : String(err)}`);
@@ -466,6 +707,14 @@ async function interactiveMenu() {
 }
 
 async function main() {
+  if (FLAG_CHECK_UPDATE) {
+    await runCheckUpdate();
+    return;
+  }
+  if (FLAG_UPDATE) {
+    await runAutoUpdate();
+    return;
+  }
   if (FLAG_STOP) {
     await stopQuizApp();
     return;

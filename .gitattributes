@@ -1,0 +1,10 @@
+# Ensure shell and macOS command launchers always use Unix LF line endings
+*.sh text eol=lf
+*.command text eol=lf
+*.mjs text eol=lf
+*.ts text eol=lf
+*.tsx text eol=lf
+*.prisma text eol=lf
+*.exe binary
+*.ico binary
+*.png binary

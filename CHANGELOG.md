@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0] — Cross-Platform macOS/Linux Support & Auto-Updating Installers
+- **Native Auto-Updating Windows Setup Wizard (`QuizApp-Setup.exe` / `scripts/QuizAppInstaller.cs`)**: Standalone 203 KB dark-mode WPF installer published on GitHub Releases with embedded custom QuizApp emblem, live GitHub Release detection, Fresh Install vs. safe Upgrade mode (preserving `.env` and PostgreSQL volumes), automatic `winget` installation of missing Git/Node.js/Docker, Desktop & Start Menu shortcuts, Windows Installed Apps (`HKCU\...\Uninstall\QuizApp`) registration, and built-in `--uninstall` & `--check` modes.
+- **Built-In Auto-Updater in `QuizApp.exe` (v1.3.0)**: Added automatic non-blocking startup update checking against `api.github.com/repos/Saubantik/QuizApp/releases/latest`, a header **Check Updates** action, a collapsible **Update Available** banner, and one-click safe updating (including automatic background `QuizApp.exe` binary self-swap on relaunch).
+- **Full macOS & Linux Cross-Platform Launcher (`scripts/launcher.mjs`)**: Added native macOS (`open`, `open -a Docker`, `lsof`/`ps` safe process-group shutdown) and Linux (`xdg-open`, `systemctl start docker`, `lsof`) orchestration alongside `--check-update`, `--update`, and interactive menu option `[9]`.
+- **macOS One-Click Launcher & Universal Curl Installer**: Added double-clickable `Start QuizApp.command` (with Homebrew auto-setup and GitHub update check) and universal `scripts/install-quizapp.sh` (with `.gitattributes` enforcing pure Unix LF line endings).
+- **Automated Release Pipeline (`scripts/build-release.ps1`)**: Compiles `QuizApp.exe` and `QuizApp-Setup.exe` with `/warnaserror` and generates `SHA256SUMS.txt` for verified GitHub Releases.
+
 ## [1.2.0] — Accessible Modals, Scannable 2FA QR, Gameplay Shortcuts & Question Bank Pagination
 - **Reusable Accessible Modal System (`src/components/ui/Modal.tsx`)**: Eliminated every native browser `window.confirm` and `window.prompt` across the entire app, replacing them with Escape-closable, backdrop-blurred themed dialogs:
   - **Submit Assessment Summary Modal** (displays live Answered, Unanswered, and Flagged counts before finalizing).

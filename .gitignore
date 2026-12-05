@@ -23,6 +23,8 @@ npm-debug.log*
 .quizapp-pid
 .quizapp-pids.json
 .quizapp-initialized
+.quizapp-version
+release-assets/
 
 # Testing
 coverage/
