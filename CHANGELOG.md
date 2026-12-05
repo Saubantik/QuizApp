@@ -10,6 +10,7 @@
 - **Quiz Player Keyboard Shortcuts**: Added `1–4` / `A–D` option selection and `F` flag toggling alongside `←`/`→` navigation, with a subtle shortcut legend under the Question Navigator.
 - **Admin Question Bank Pagination & Filters**: Added Difficulty and Publication Status filters plus full `Page X of Y` pagination controls across all 1,023+ questions.
 - **Mobile Navigation Drawer & Unified Brand Icon**: Added a responsive mobile navigation menu to `PublicHeader.tsx` (tested down to `390px`), applied our custom `QuizApp` icon across Header, Footer, Learner Sidebar, and Printable Certificates, and polished custom scrollbars, smooth scrolling, and print styles in `globals.css`.
+- **Desktop Control Center Polish (`QuizApp.exe` v1.2.0)**: Added single-instance OS mutex protection (re-focusing the existing window instead of spawning duplicates), dark-themed `ThemedNoticeModal` dialogs (eliminating all white native `MessageBox` popups), live PostgreSQL latency readout (`Running (ms)`), a one-click **Quick Open Portals** bar (`Learner Portal`, `Admin Portal`, `API Spec`), dark slim Activity Log scrollbar with **Save Log**, and a busy-state close guard.
 
 ## [1.1.0] — Native Windows Desktop Control Center & Auto-Prerequisite Installer
 - **Native WPF Desktop Launcher (`QuizApp.exe`)**: Replaced the legacy console launcher with a modern dark-themed native Windows WPF Desktop Control Center (`-target:winexe`, zero `cmd.exe` windows, Windows 10/11 immersive dark title bar, embedded custom icon).

@@ -27,12 +27,39 @@ namespace QuizApp.Launcher
         public const int ATTACH_PARENT_PROCESS = -1;
         public const int DWMWA_USE_IMMERSIVE_DARK_MODE_BEFORE_20H1 = 19;
         public const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
+        public const int SW_RESTORE = 9;
 
         [DllImport("kernel32.dll", SetLastError = true)]
         public static extern bool AttachConsole(int dwProcessId);
 
         [DllImport("dwmapi.dll")]
         public static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        public static extern IntPtr FindWindow(string lpClassName, string lpWindowName);
+
+        [DllImport("user32.dll")]
+        public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+
+        [DllImport("user32.dll")]
+        public static extern bool SetForegroundWindow(IntPtr hWnd);
+
+        public static void BringExistingWindowToFront(string windowTitle)
+        {
+            try
+            {
+                IntPtr hwnd = FindWindow(null, windowTitle);
+                if (hwnd != IntPtr.Zero)
+                {
+                    ShowWindow(hwnd, SW_RESTORE);
+                    SetForegroundWindow(hwnd);
+                }
+            }
+            catch
+            {
+                // Ignore window activation errors
+            }
+        }
 
         public static void EnableDarkTitleBar(Window window)
         {
@@ -82,6 +109,7 @@ namespace QuizApp.Launcher
         public bool BuildReady;
 
         public bool WebRunning;
+        public int DbLatencyMs = -1;
         public bool RealtimeRunning;
 
         public bool HasMissingCore
@@ -333,7 +361,7 @@ namespace QuizApp.Launcher
         {
             PrereqSnapshot snap = new PrereqSnapshot();
 
-            Task<bool> webTask = CheckHttpHealthyAsync("http://localhost:3000/api/health");
+            Task<string> webHealthTask = FetchHttpBodyAsync("http://localhost:3000/api/health");
             Task<bool> rtTask = CheckHttpHealthyAsync("http://localhost:4001/health");
 
             await Task.Run(delegate()
@@ -385,7 +413,17 @@ namespace QuizApp.Launcher
                 snap.BuildReady = File.Exists(Path.Combine(rootDir, Path.Combine(".next", "BUILD_ID")));
             });
 
-            snap.WebRunning = await webTask;
+            string webHealthBody = await webHealthTask;
+            snap.WebRunning = !string.IsNullOrEmpty(webHealthBody) && webHealthBody.IndexOf("\"ok\":true", StringComparison.OrdinalIgnoreCase) >= 0;
+            if (snap.WebRunning)
+            {
+                Match lm = Regex.Match(webHealthBody, "\"latencyMs\"\\s*:\\s*(\\d+)");
+                int ms;
+                if (lm.Success && int.TryParse(lm.Groups[1].Value, out ms))
+                {
+                    snap.DbLatencyMs = ms;
+                }
+            }
             snap.RealtimeRunning = await rtTask;
             return snap;
         }
@@ -893,6 +931,111 @@ namespace QuizApp.Launcher
         }
     }
 
+    public enum NoticeTone
+    {
+        Info,
+        Success,
+        Warning,
+        Error
+    }
+
+    public class ThemedNoticeModal : Window
+    {
+        public bool Confirmed { get; private set; }
+
+        public ThemedNoticeModal(Window owner, string title, string message, NoticeTone tone, string primaryLabel, string secondaryLabel)
+        {
+            Title = title;
+            if (owner != null && owner.IsVisible)
+            {
+                Owner = owner;
+                WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            }
+            else
+            {
+                WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            }
+            Width = 440;
+            SizeToContent = SizeToContent.Height;
+            ResizeMode = ResizeMode.NoResize;
+            Background = UiTheme.BgCanvas;
+            Foreground = UiTheme.TextPrimary;
+            SourceInitialized += delegate { NativeMethods.EnableDarkTitleBar(this); };
+
+            SolidColorBrush pillBg = UiTheme.PillBlueBg;
+            SolidColorBrush pillFg = UiTheme.PillBlueText;
+            string toneText = "INFO";
+            if (tone == NoticeTone.Success) { pillBg = UiTheme.PillGreenBg; pillFg = UiTheme.PillGreenText; toneText = "SUCCESS"; }
+            else if (tone == NoticeTone.Warning) { pillBg = UiTheme.PillAmberBg; pillFg = UiTheme.PillAmberText; toneText = "NOTICE"; }
+            else if (tone == NoticeTone.Error) { pillBg = UiTheme.PillRedBg; pillFg = UiTheme.PillRedText; toneText = "ERROR"; }
+
+            StackPanel root = new StackPanel { Margin = new Thickness(24, 20, 24, 20), Background = UiTheme.BgCanvas };
+
+            StackPanel headerRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            Border toneBadge = new Border
+            {
+                CornerRadius = new CornerRadius(6),
+                Background = pillBg,
+                Padding = new Thickness(8, 2.5, 8, 2.5),
+                Margin = new Thickness(0, 0, 10, 0),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            toneBadge.Child = new TextBlock { Text = toneText, FontSize = 10, FontWeight = FontWeights.Bold, Foreground = pillFg };
+            headerRow.Children.Add(toneBadge);
+            headerRow.Children.Add(new TextBlock
+            {
+                Text = title,
+                FontSize = 15.5,
+                FontWeight = FontWeights.Bold,
+                Foreground = UiTheme.TextPrimary,
+                VerticalAlignment = VerticalAlignment.Center,
+                TextWrapping = TextWrapping.Wrap
+            });
+            root.Children.Add(headerRow);
+
+            root.Children.Add(new TextBlock
+            {
+                Text = message,
+                FontSize = 12.5,
+                Foreground = UiTheme.TextSecondary,
+                Margin = new Thickness(0, 12, 0, 18),
+                LineHeight = 19,
+                TextWrapping = TextWrapping.Wrap
+            });
+
+            StackPanel btnRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            if (!string.IsNullOrEmpty(secondaryLabel))
+            {
+                Button secBtn = UiTheme.CreateStyledButton(secondaryLabel, UiTheme.BgCard, UiTheme.BorderSubtle, UiTheme.TextPrimary, UiTheme.BorderSubtle, 34, 12, FontWeights.Medium);
+                secBtn.Margin = new Thickness(0, 0, 10, 0);
+                secBtn.Click += delegate { Confirmed = false; DialogResult = false; Close(); };
+                btnRow.Children.Add(secBtn);
+            }
+
+            SolidColorBrush primBg = tone == NoticeTone.Error ? UiTheme.BrushFrom("#DC2626") : (tone == NoticeTone.Success ? UiTheme.AccentGreen : UiTheme.AccentBlue);
+            Button priBtn = UiTheme.CreateStyledButton(primaryLabel ?? "OK", primBg, primBg, Brushes.White, null, 34, 12, FontWeights.SemiBold);
+            priBtn.MinWidth = 84;
+            priBtn.Click += delegate { Confirmed = true; DialogResult = true; Close(); };
+            btnRow.Children.Add(priBtn);
+
+            root.Children.Add(btnRow);
+            Content = root;
+        }
+
+        public static bool Ask(Window owner, string title, string message, NoticeTone tone, string yesLabel, string noLabel)
+        {
+            ThemedNoticeModal m = new ThemedNoticeModal(owner, title, message, tone, yesLabel, noLabel);
+            m.ShowDialog();
+            return m.Confirmed;
+        }
+
+        public static void ShowInfo(Window owner, string title, string message, NoticeTone tone)
+        {
+            ThemedNoticeModal m = new ThemedNoticeModal(owner, title, message, tone, "OK", null);
+            m.ShowDialog();
+        }
+    }
+
     public class LauncherWindow : Window
     {
         private readonly string _rootDir;
@@ -927,6 +1070,9 @@ namespace QuizApp.Launcher
         private ServiceRowView _svcWeb;
         private ServiceRowView _svcRealtime;
         private ServiceRowView _svcDocker;
+        private Button _portalUserBtn;
+        private Button _portalAdminBtn;
+        private Button _portalApiBtn;
         private Button _btnAdmin;
         private Button _btnRebuild;
         private Button _btnBackup;
@@ -942,15 +1088,16 @@ namespace QuizApp.Launcher
             _launcherScript = Path.Combine(rootDir, Path.Combine("scripts", "launcher.mjs"));
 
             Title = "QuizApp Control Center";
-            Width = 880;
-            Height = 720;
+            Width = 890;
+            Height = 735;
             MinWidth = 820;
-            MinHeight = 690;
+            MinHeight = 705;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             Background = UiTheme.BgCanvas;
             Foreground = UiTheme.TextPrimary;
             FontFamily = new FontFamily("Segoe UI");
 
+            ApplyDarkScrollBarTheme();
             TryLoadWindowIcon();
             SourceInitialized += delegate { NativeMethods.EnableDarkTitleBar(this); };
 
@@ -965,16 +1112,69 @@ namespace QuizApp.Launcher
 
             Loaded += async delegate
             {
-                AppendLog("QuizApp Control Center initialized.");
+                AppendLog("QuizApp Control Center v1.2.0 initialized.");
                 AppendLog("Scanning system prerequisites and live service health...");
                 await RefreshStatusAsync(true);
                 _pollTimer.Start();
+            };
+
+            Closing += delegate(object sender, System.ComponentModel.CancelEventArgs e)
+            {
+                if (_isBusy)
+                {
+                    bool leave = ThemedNoticeModal.Ask(
+                        this,
+                        "Operation in Progress",
+                        "QuizApp Control Center is currently running a setup or maintenance task.\n\nClose the window anyway?",
+                        NoticeTone.Warning,
+                        "Close Anyway",
+                        "Keep Open");
+                    if (!leave) e.Cancel = true;
+                }
             };
 
             Closed += delegate
             {
                 _pollTimer.Stop();
             };
+        }
+
+        private void ApplyDarkScrollBarTheme()
+        {
+            try
+            {
+                string xaml =
+                    "<Style xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' TargetType='ScrollBar'>" +
+                    "  <Setter Property='Width' Value='8'/>" +
+                    "  <Setter Property='MinWidth' Value='8'/>" +
+                    "  <Setter Property='Background' Value='Transparent'/>" +
+                    "  <Setter Property='Template'>" +
+                    "    <Setter.Value>" +
+                    "      <ControlTemplate TargetType='ScrollBar'>" +
+                    "        <Grid Background='Transparent'>" +
+                    "          <Track Name='PART_Track' IsDirectionReversed='True'>" +
+                    "            <Track.Thumb>" +
+                    "              <Thumb>" +
+                    "                <Thumb.Template>" +
+                    "                  <ControlTemplate TargetType='Thumb'>" +
+                    "                    <Border CornerRadius='4' Margin='1,0,1,0' Background='#334155'/>" +
+                    "                  </ControlTemplate>" +
+                    "                </Thumb.Template>" +
+                    "              </Thumb>" +
+                    "            </Track.Thumb>" +
+                    "          </Track>" +
+                    "        </Grid>" +
+                    "      </ControlTemplate>" +
+                    "    </Setter.Value>" +
+                    "  </Setter>" +
+                    "</Style>";
+                Style sbStyle = (Style)System.Windows.Markup.XamlReader.Parse(xaml);
+                Resources.Add(typeof(ScrollBar), sbStyle);
+            }
+            catch
+            {
+                // Fallback to default scrollbar
+            }
         }
 
         private void TryLoadWindowIcon()
@@ -1066,7 +1266,7 @@ namespace QuizApp.Launcher
                 Margin = new Thickness(8, 0, 0, 0),
                 VerticalAlignment = VerticalAlignment.Center
             };
-            verPill.Child = new TextBlock { Text = "v1.1.0", FontSize = 10.5, FontWeight = FontWeights.SemiBold, Foreground = UiTheme.PillBlueText };
+            verPill.Child = new TextBlock { Text = "v1.2.0", FontSize = 10.5, FontWeight = FontWeights.SemiBold, Foreground = UiTheme.PillBlueText };
             titleTopRow.Children.Add(verPill);
 
             titleStack.Children.Add(titleTopRow);
@@ -1264,11 +1464,42 @@ namespace QuizApp.Launcher
             rightStack.Children.Add(_svcRealtime.Container);
             rightStack.Children.Add(_svcDocker.Container);
 
+            // Quick Portal Jump Strip (enabled when Web App is live)
+            Grid portalStrip = new Grid { Margin = new Thickness(0, 2, 0, 6) };
+            portalStrip.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            portalStrip.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(6) });
+            portalStrip.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            portalStrip.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(6) });
+            portalStrip.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0.85, GridUnitType.Star) });
+
+            _portalUserBtn = UiTheme.CreateStyledButton("Learner Portal", UiTheme.PillBlueBg, UiTheme.AccentBlue, UiTheme.PillBlueText, UiTheme.BrushFrom("#1E3A8A"), 26, 11, FontWeights.SemiBold);
+            _portalUserBtn.Padding = new Thickness(6, 0, 6, 0);
+            _portalUserBtn.IsEnabled = false;
+            _portalUserBtn.Click += delegate { OpenUrl("http://localhost:3000/login/user"); };
+            Grid.SetColumn(_portalUserBtn, 0);
+            portalStrip.Children.Add(_portalUserBtn);
+
+            _portalAdminBtn = UiTheme.CreateStyledButton("Admin Portal", UiTheme.PillBlueBg, UiTheme.AccentBlue, UiTheme.PillBlueText, UiTheme.BrushFrom("#1E3A8A"), 26, 11, FontWeights.SemiBold);
+            _portalAdminBtn.Padding = new Thickness(6, 0, 6, 0);
+            _portalAdminBtn.IsEnabled = false;
+            _portalAdminBtn.Click += delegate { OpenUrl("http://localhost:3000/login/admin"); };
+            Grid.SetColumn(_portalAdminBtn, 2);
+            portalStrip.Children.Add(_portalAdminBtn);
+
+            _portalApiBtn = UiTheme.CreateStyledButton("API Spec", UiTheme.BrushFrom("#0E1627"), UiTheme.BorderSubtle, UiTheme.TextSecondary, UiTheme.BorderSubtle, 26, 11, FontWeights.Medium);
+            _portalApiBtn.Padding = new Thickness(6, 0, 6, 0);
+            _portalApiBtn.IsEnabled = false;
+            _portalApiBtn.Click += delegate { OpenUrl("http://localhost:3000/api/openapi"); };
+            Grid.SetColumn(_portalApiBtn, 4);
+            portalStrip.Children.Add(_portalApiBtn);
+
+            rightStack.Children.Add(portalStrip);
+
             rightStack.Children.Add(new Border
             {
                 Height = 1,
                 Background = UiTheme.BorderSubtle,
-                Margin = new Thickness(0, 6, 0, 12)
+                Margin = new Thickness(0, 4, 0, 10)
             });
 
             rightStack.Children.Add(new TextBlock
@@ -1277,7 +1508,7 @@ namespace QuizApp.Launcher
                 FontSize = 13.5,
                 FontWeight = FontWeights.SemiBold,
                 Foreground = UiTheme.TextPrimary,
-                Margin = new Thickness(0, 0, 0, 10)
+                Margin = new Thickness(0, 0, 0, 8)
             });
 
             Grid toolsGrid = new Grid();
@@ -1285,33 +1516,33 @@ namespace QuizApp.Launcher
             toolsGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(8) });
             toolsGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             toolsGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            toolsGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(8) });
+            toolsGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(7) });
             toolsGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-            _btnAdmin = UiTheme.CreateStyledButton("Create Admin", UiTheme.BrushFrom("#0E1627"), UiTheme.BorderSubtle, UiTheme.TextPrimary, UiTheme.BorderSubtle, 36, 12, FontWeights.Medium);
+            _btnAdmin = UiTheme.CreateStyledButton("Create Admin", UiTheme.BrushFrom("#0E1627"), UiTheme.BorderSubtle, UiTheme.TextPrimary, UiTheme.BorderSubtle, 33, 12, FontWeights.Medium);
             _btnAdmin.Click += async delegate { await HandleCreateAdminAsync(); };
             Grid.SetRow(_btnAdmin, 0); Grid.SetColumn(_btnAdmin, 0);
             toolsGrid.Children.Add(_btnAdmin);
 
-            _btnRebuild = UiTheme.CreateStyledButton("Rebuild App", UiTheme.BrushFrom("#0E1627"), UiTheme.BorderSubtle, UiTheme.TextPrimary, UiTheme.BorderSubtle, 36, 12, FontWeights.Medium);
+            _btnRebuild = UiTheme.CreateStyledButton("Rebuild App", UiTheme.BrushFrom("#0E1627"), UiTheme.BorderSubtle, UiTheme.TextPrimary, UiTheme.BorderSubtle, 33, 12, FontWeights.Medium);
             _btnRebuild.Click += async delegate { await HandleRebuildAsync(); };
             Grid.SetRow(_btnRebuild, 0); Grid.SetColumn(_btnRebuild, 2);
             toolsGrid.Children.Add(_btnRebuild);
 
-            _btnBackup = UiTheme.CreateStyledButton("Backup DB", UiTheme.BrushFrom("#0E1627"), UiTheme.BorderSubtle, UiTheme.TextPrimary, UiTheme.BorderSubtle, 36, 12, FontWeights.Medium);
+            _btnBackup = UiTheme.CreateStyledButton("Backup DB", UiTheme.BrushFrom("#0E1627"), UiTheme.BorderSubtle, UiTheme.TextPrimary, UiTheme.BorderSubtle, 33, 12, FontWeights.Medium);
             _btnBackup.Click += async delegate { await HandleBackupAsync(); };
             Grid.SetRow(_btnBackup, 2); Grid.SetColumn(_btnBackup, 0);
             toolsGrid.Children.Add(_btnBackup);
 
-            _btnDemo = UiTheme.CreateStyledButton("Seed Demo Data", UiTheme.BrushFrom("#0E1627"), UiTheme.BorderSubtle, UiTheme.TextPrimary, UiTheme.BorderSubtle, 36, 12, FontWeights.Medium);
+            _btnDemo = UiTheme.CreateStyledButton("Seed Demo Data", UiTheme.BrushFrom("#0E1627"), UiTheme.BorderSubtle, UiTheme.TextPrimary, UiTheme.BorderSubtle, 33, 12, FontWeights.Medium);
             _btnDemo.Click += async delegate { await HandleDemoSeedAsync(); };
             Grid.SetRow(_btnDemo, 2); Grid.SetColumn(_btnDemo, 2);
             toolsGrid.Children.Add(_btnDemo);
 
             rightStack.Children.Add(toolsGrid);
 
-            _btnHealth = UiTheme.CreateStyledButton("Run System Health Diagnostics", UiTheme.BrushFrom("#0E1627"), UiTheme.BorderSubtle, UiTheme.TextSecondary, UiTheme.BorderSubtle, 34, 11.5, FontWeights.Medium);
-            _btnHealth.Margin = new Thickness(0, 8, 0, 0);
+            _btnHealth = UiTheme.CreateStyledButton("Run System Health Diagnostics", UiTheme.BrushFrom("#0E1627"), UiTheme.BorderSubtle, UiTheme.TextSecondary, UiTheme.BorderSubtle, 32, 11.5, FontWeights.Medium);
+            _btnHealth.Margin = new Thickness(0, 7, 0, 0);
             _btnHealth.Click += async delegate { await HandleHealthCheckAsync(); };
             rightStack.Children.Add(_btnHealth);
 
@@ -1347,6 +1578,21 @@ namespace QuizApp.Launcher
             });
 
             StackPanel logActions = new StackPanel { Orientation = Orientation.Horizontal };
+            Button saveLogBtn = UiTheme.CreateStyledButton("Save", UiTheme.BgCard, UiTheme.BorderSubtle, UiTheme.TextSecondary, UiTheme.BorderSubtle, 22, 10.5, FontWeights.Medium);
+            saveLogBtn.Padding = new Thickness(9, 0, 9, 0);
+            saveLogBtn.Margin = new Thickness(0, 0, 6, 0);
+            saveLogBtn.Click += delegate
+            {
+                try
+                {
+                    string logDir = Path.Combine(_rootDir, "logs");
+                    Directory.CreateDirectory(logDir);
+                    string file = Path.Combine(logDir, "control-center-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".log");
+                    File.WriteAllText(file, _logBox.Text, Encoding.UTF8);
+                    SetStepText("Log saved to logs\\" + Path.GetFileName(file));
+                }
+                catch { }
+            };
             Button copyLogBtn = UiTheme.CreateStyledButton("Copy", UiTheme.BgCard, UiTheme.BorderSubtle, UiTheme.TextSecondary, UiTheme.BorderSubtle, 22, 10.5, FontWeights.Medium);
             copyLogBtn.Padding = new Thickness(9, 0, 9, 0);
             copyLogBtn.Margin = new Thickness(0, 0, 6, 0);
@@ -1357,6 +1603,7 @@ namespace QuizApp.Launcher
             Button clearLogBtn = UiTheme.CreateStyledButton("Clear", UiTheme.BgCard, UiTheme.BorderSubtle, UiTheme.TextSecondary, UiTheme.BorderSubtle, 22, 10.5, FontWeights.Medium);
             clearLogBtn.Padding = new Thickness(9, 0, 9, 0);
             clearLogBtn.Click += delegate { _logBox.Clear(); };
+            logActions.Children.Add(saveLogBtn);
             logActions.Children.Add(copyLogBtn);
             logActions.Children.Add(clearLogBtn);
             Grid.SetColumn(logActions, 1);
@@ -1513,9 +1760,13 @@ namespace QuizApp.Launcher
                     _rowBuild.Update(PrereqState.Standby, "Unbuilt", "Will compile production build automatically");
 
                 // Update Live Service Indicators
-                _svcWeb.SetState(snap.WebRunning, "Running", "Stopped");
+                string webRunText = snap.DbLatencyMs >= 0 ? string.Format("Running ({0} ms)", snap.DbLatencyMs) : "Running";
+                _svcWeb.SetState(snap.WebRunning, webRunText, "Stopped");
                 _svcRealtime.SetState(snap.RealtimeRunning, "Running", "Stopped");
                 _svcDocker.SetState(snap.DockerRunning, "Engine Active", snap.DockerInstalled ? "Standby" : "Not Installed");
+                _portalUserBtn.IsEnabled = snap.WebRunning;
+                _portalAdminBtn.IsEnabled = snap.WebRunning;
+                _portalApiBtn.IsEnabled = snap.WebRunning;
 
                 // Update Header Pill & Hero CTA
                 if (snap.WebRunning)
@@ -1595,12 +1846,14 @@ namespace QuizApp.Launcher
                 if (winget == null)
                 {
                     AppendLog("[ERROR] Windows Package Manager (winget) is not available on this system.");
-                    MessageBoxResult r = MessageBox.Show(
-                        "Node.js v20+ is required, and Windows Package Manager (winget) was not found.\n\nOpen the official Node.js download page now?",
-                        "Node.js Required",
-                        MessageBoxButton.YesNo,
-                        MessageBoxImage.Warning);
-                    if (r == MessageBoxResult.Yes) OpenUrl("https://nodejs.org/");
+                    bool openNode = ThemedNoticeModal.Ask(
+                        this,
+                        "Node.js v20+ Required",
+                        "Node.js v20+ is required, and Windows Package Manager (winget) was not found on this PC.\n\nOpen the official Node.js download page now?",
+                        NoticeTone.Warning,
+                        "Open nodejs.org",
+                        "Cancel");
+                    if (openNode) OpenUrl("https://nodejs.org/");
                     return false;
                 }
 
@@ -1618,12 +1871,14 @@ namespace QuizApp.Launcher
                 {
                     Dispatcher.Invoke(delegate { _rowNode.Update(PrereqState.Error, "Failed", "Automatic install failed — install from nodejs.org"); });
                     AppendLog("[ERROR] Node.js automatic installation did not complete (exit code " + code + ").");
-                    MessageBoxResult r = MessageBox.Show(
-                        "Automatic Node.js installation could not complete (you may need to approve the Windows installer prompt).\n\nOpen nodejs.org to install Node.js LTS manually?",
+                    bool openNodeManual = ThemedNoticeModal.Ask(
+                        this,
                         "Node.js Setup",
-                        MessageBoxButton.YesNo,
-                        MessageBoxImage.Warning);
-                    if (r == MessageBoxResult.Yes) OpenUrl("https://nodejs.org/");
+                        "Automatic Node.js installation did not complete (you may need to approve the Windows installer prompt).\n\nOpen nodejs.org to install Node.js LTS manually?",
+                        NoticeTone.Warning,
+                        "Open nodejs.org",
+                        "Cancel");
+                    if (openNodeManual) OpenUrl("https://nodejs.org/");
                     return false;
                 }
                 AppendLog("Node.js " + snap.NodeVersion + " installed and detected in PATH!");
@@ -1652,11 +1907,11 @@ namespace QuizApp.Launcher
                     if (dCode != 0 && !snap.DockerInstalled)
                     {
                         AppendLog("[WARN] Docker Desktop automatic installation exited with code " + dCode + ".");
-                        MessageBox.Show(
-                            "Docker Desktop could not be installed automatically. If you already run a local PostgreSQL 16 database, set DATABASE_URL in .env; otherwise install Docker Desktop from docker.com.",
+                        ThemedNoticeModal.ShowInfo(
+                            this,
                             "Docker Desktop Notice",
-                            MessageBoxButton.OK,
-                            MessageBoxImage.Information);
+                            "Docker Desktop could not be installed automatically. If you already run a local PostgreSQL 16 database, set DATABASE_URL in .env; otherwise install Docker Desktop from docker.com.",
+                            NoticeTone.Info);
                     }
                     else
                     {
@@ -1862,11 +2117,11 @@ namespace QuizApp.Launcher
                 if (code == 0)
                 {
                     SetStepText("Administrator account created successfully!");
-                    MessageBox.Show(
-                        "Administrator account created successfully!\n\nEmail: " + modal.EmailValue + "\nSign in at: http://localhost:3000/login/admin",
+                    ThemedNoticeModal.ShowInfo(
+                        this,
                         "Administrator Created",
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Information);
+                        "Administrator account created successfully!\n\nEmail: " + modal.EmailValue + "\nSign in at: http://localhost:3000/login/admin",
+                        NoticeTone.Success);
                 }
                 else
                 {
@@ -1923,12 +2178,14 @@ namespace QuizApp.Launcher
                     string backupsDir = Path.Combine(_rootDir, "backups");
                     if (Directory.Exists(backupsDir))
                     {
-                        MessageBoxResult openFolder = MessageBox.Show(
-                            "PostgreSQL backup completed successfully!\n\nOpen the backups folder?",
+                        bool openFolder = ThemedNoticeModal.Ask(
+                            this,
                             "Database Backup Complete",
-                            MessageBoxButton.YesNo,
-                            MessageBoxImage.Information);
-                        if (openFolder == MessageBoxResult.Yes) OpenUrl(backupsDir);
+                            "PostgreSQL SQL backup completed and saved inside the backups\\ folder.\n\nWould you like to open the backups folder now?",
+                            NoticeTone.Success,
+                            "Open Folder",
+                            "Close");
+                        if (openFolder) OpenUrl(backupsDir);
                     }
                 }
                 else
@@ -1968,11 +2225,11 @@ namespace QuizApp.Launcher
                 if (code == 0)
                 {
                     SetStepText("University demonstration dataset seeded successfully!");
-                    MessageBox.Show(
-                        "University Demo dataset seeded!\n\nAdmin: admin@quizapp.local (/login/admin)\nLearner: student@quizapp.local (/login/user)\nClassroom Code: CS-DEMO-2026\nActive Exam: EXAM-CS-MIDTERM",
+                    ThemedNoticeModal.ShowInfo(
+                        this,
                         "Demo Data Seeded",
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Information);
+                        "University Demo dataset seeded!\n\nAdmin: admin@quizapp.local (/login/admin)\nLearner: student@quizapp.local (/login/user)\nClassroom Code: CS-DEMO-2026\nActive Exam: EXAM-CS-MIDTERM",
+                        NoticeTone.Success);
                 }
                 else
                 {
@@ -2030,22 +2287,34 @@ namespace QuizApp.Launcher
                 return RunCliMode(exeDir, scriptPath, args);
             }
 
-            // Native WPF Desktop GUI mode on double-click
-            if (!File.Exists(scriptPath))
+            // Single-instance protection for GUI mode: focus existing window instead of spawning duplicates
+            bool createdNew;
+            using (Mutex singleInstance = new Mutex(true, "Local\\QuizAppDesktopControlCenter", out createdNew))
             {
-                MessageBox.Show(
-                    "Could not locate scripts\\launcher.mjs next to QuizApp.exe.\nKeep QuizApp.exe in the QuizApp project root folder.",
-                    "QuizApp Launcher Error",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
-                return 1;
-            }
+                if (!createdNew)
+                {
+                    NativeMethods.BringExistingWindowToFront("QuizApp Control Center");
+                    return 0;
+                }
 
-            Application app = new Application();
-            app.ShutdownMode = ShutdownMode.OnMainWindowClose;
-            LauncherWindow window = new LauncherWindow(exeDir);
-            app.Run(window);
-            return 0;
+                // Native WPF Desktop GUI mode on double-click
+                Application app = new Application();
+                app.ShutdownMode = ShutdownMode.OnMainWindowClose;
+
+                if (!File.Exists(scriptPath))
+                {
+                    ThemedNoticeModal.ShowInfo(
+                        null,
+                        "QuizApp Launcher Error",
+                        "Could not locate scripts\\launcher.mjs next to QuizApp.exe.\nKeep QuizApp.exe in the QuizApp project root folder.",
+                        NoticeTone.Error);
+                    return 1;
+                }
+
+                LauncherWindow window = new LauncherWindow(exeDir);
+                app.Run(window);
+                return 0;
+            }
         }
 
         private static int RunCliMode(string exeDir, string scriptPath, string[] args)
