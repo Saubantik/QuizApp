@@ -4,7 +4,7 @@
 
 ## 1. Provisioning & Signing In
 Public registration (`/register`) can never create administrator accounts. Provision an administrator securely via:
-- **`QuizApp.exe`** → option **`[3] Create Administrator Account`**, or
+- **`QuizApp.exe`** → click **`Create Admin`** under *Quick Management*, or
 - Terminal: `npm run admin:create`
 
 Then sign in at **`/login/admin`**. Press **`Ctrl+K`** anywhere inside the console to jump between administrative modules.

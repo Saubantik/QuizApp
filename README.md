@@ -131,32 +131,18 @@ Read the full architectural walkthrough and sequence/state diagrams in **[docs/a
 
 ---
 
-### Option 1 — Easiest on Windows: One-Click `QuizApp.exe`
+### Option 1 — Easiest on Windows: Native Desktop Control Center (`QuizApp.exe`)
 
-Double-click **`QuizApp.exe`** in the project root folder. It opens a single interactive control console:
+Double-click **`QuizApp.exe`** in the project root folder. It launches a native dark-mode **Windows Desktop Control Center** (zero `cmd.exe` console windows) that checks all prerequisites and installs missing ones automatically before starting QuizApp:
 
-```text
-============================================================
-          QuizApp — Control Launcher (v1.0.0)
-          Learn. Challenge. Improve.
-============================================================
-  Status: Web [STOPPED] | Realtime [STOPPED] | Docker [ON]
-------------------------------------------------------------
-  [1] Start QuizApp & Open Browser
-  [2] Stop QuizApp Cleanly (preserves database)
-  [3] Create Administrator Account
-  [4] Open QuizApp in Browser
-  [5] Check System Health
-  [6] Backup Database (PostgreSQL SQL dump)
-  [7] Seed University Demo Data (classroom, exam, demo users)
-  [8] Rebuild Production App (npm run build)
-  [0] Exit Launcher
-============================================================
-```
+<p align="center">
+  <img src="docs/assets/launcher-preview.png" alt="QuizApp Desktop Control Center" width="760" />
+</p>
 
-- First launch automatically creates `.env`, starts Docker Desktop + PostgreSQL + Redis, syncs the Prisma schema, seeds all **1,023 questions**, launches both the Web (`:3000`) and Multiplayer (`:4001`) servers, and opens **`http://localhost:3000`**.
-- **Automatic Build-Sync Protection**: `QuizApp.exe` tracks `.next/BUILD_ID`, automatically restarts stale servers if you rebuild, and stops running web processes cleanly before executing option **`[8]`** (*Rebuild Production App*) so `ChunkLoadError` mismatches cannot occur.
-- CLI flags are also supported: `QuizApp.exe --start`, `QuizApp.exe --stop`, `QuizApp.exe --admin`.
+- **Automatic Prerequisite Check & One-Click Installer**: Verifies **Node.js (v20+)**, **Docker Desktop**, **npm dependencies & Prisma ORM**, **`.env` & 1,023-question database seed**, and the **Production Web Bundle**. If Node.js or Docker Desktop is missing, `QuizApp.exe` installs them automatically via Windows Package Manager (`winget`), refreshes `PATH`, initializes `.env` with a fresh cryptographic session secret, syncs the database, seeds the question bank, compiles the production bundle, and launches QuizApp in one click.
+- **Live Status & Visual Controls**: Real-time indicators for Web (`:3000`), Multiplayer (`:4001`), and PostgreSQL/Redis, a streaming Activity Log, and native masked-password dialogs for **Create Admin** and **Seed Demo Data**, plus one-click **Backup DB**, **Rebuild App**, and **System Health Diagnostics**.
+- **Automatic Build-Sync Protection**: Tracks `.next/BUILD_ID`, automatically restarts stale servers if rebuilt, and stops running web processes cleanly before rebuilding so `ChunkLoadError` mismatches cannot occur.
+- **Headless CLI Mode**: Passing CLI flags runs headlessly without opening the GUI: `QuizApp.exe --start`, `QuizApp.exe --stop`, `QuizApp.exe --admin`, `QuizApp.exe --health`, `QuizApp.exe --backup`, `QuizApp.exe --rebuild`, `QuizApp.exe --ensure-setup`.
 
 ---
 
@@ -222,7 +208,7 @@ See **[docs/guides/DEPLOYMENT.md](docs/guides/DEPLOYMENT.md)** for full producti
 
 ```text
 QuizApp/
-├── QuizApp.exe                 # Native Windows unified control launcher (custom embedded icon)
+├── QuizApp.exe                 # Native Windows WPF Desktop Control Center (auto-prereq installer + icon)
 ├── prisma/
 │   ├── schema.prisma           # 44 normalized PostgreSQL models & 12 enums
 │   ├── seed.ts                 # Idempotent database seeder
@@ -230,8 +216,8 @@ QuizApp/
 ├── server/
 │   └── realtime.ts             # Authenticated Socket.IO multiplayer server (:4001)
 ├── scripts/
-│   ├── launcher.mjs            # Cross-platform launcher orchestrator (with build-ID sync)
-│   ├── QuizAppLauncher.cs      # C# wrapper compiled into QuizApp.exe
+│   ├── launcher.mjs            # Cross-platform launcher orchestrator (build-ID sync & setup hooks)
+│   ├── QuizAppLauncher.cs      # Native WPF GUI + winget prerequisite installer + CLI wrapper
 │   ├── quizapp.ico             # Multi-resolution transparent Windows application icon
 │   ├── admin-create.ts         # Secure CLI admin creation (`npm run admin:create`)
 │   ├── demo-seed.ts            # University demonstration dataset (`npm run demo:seed`)
@@ -340,13 +326,13 @@ See **[docs/guides/TESTING.md](docs/guides/TESTING.md)** for full details and **
 <details>
 <summary><strong>Port 3000 or 4001 is already in use (or stale build chunks)</strong></summary>
 
-Run `QuizApp.exe --stop` (or select **`[2]`** inside `QuizApp.exe`). It safely terminates only QuizApp-owned Node processes on ports `3000` and `4001` without affecting unrelated applications. Starting or rebuilding through `QuizApp.exe` also checks `.next/BUILD_ID` and automatically restarts stale instances cleanly.
+Click **`Stop QuizApp`** inside `QuizApp.exe` (or run `QuizApp.exe --stop`). It safely terminates only QuizApp-owned Node processes on ports `3000` and `4001` without affecting unrelated applications. Starting or rebuilding through `QuizApp.exe` also checks `.next/BUILD_ID` and automatically restarts stale instances cleanly.
 </details>
 
 <details>
 <summary><strong>Cannot sign in to `/login/admin`</strong></summary>
 
-Public registration (`/register`) always creates `USER` accounts. Provision an administrator account first via `QuizApp.exe` option **`[3]`** or `npm run admin:create`.
+Public registration (`/register`) always creates `USER` accounts. Provision an administrator account first via **`Create Admin`** inside `QuizApp.exe` or `npm run admin:create`.
 </details>
 
 <details>

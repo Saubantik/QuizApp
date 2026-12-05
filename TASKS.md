@@ -51,5 +51,5 @@ Status legend: `[ ]` Not started · `[/]` In progress · `[x]` Implemented · `[
 - [v] Live full-stack E2E integration tests (`npm run test:integration` — 2/2 passing against live Postgres, Redis, Web & Realtime)
 - [v] Full UI/UX copy & responsive polish + live browser visual QA (`0` console/network errors, human-readable enums & option-resolved answers, custom multi-resolution brand icon)
 - [v] TypeScript (`npm run typecheck`), ESLint (`npm run lint`), Production Build (`npm run build`) — all passing (0 errors)
-- [v] Unified Windows one-click control launcher (`QuizApp.exe` with custom icon & `.next/BUILD_ID` stale-server protection) + Docker Compose + Backup/Restore + CI template
+- [v] Native Windows WPF Desktop Control Center (`QuizApp.exe` with custom icon, automatic `winget` prerequisite installer, masked Admin/Demo modals, and `.next/BUILD_ID` stale-server protection) + Docker Compose + Backup/Restore + CI template
 - [v] Complete technical & academic documentation (`README.md`, `ARCHITECTURE.md`, `DATABASE.md`, `API.md`, `SECURITY.md`, `DEMO_GUIDE.md`, `ADMIN_GUIDE.md`, `USER_GUIDE.md`, `DEPLOYMENT.md`, `TESTING.md`, `BACKUP_RECOVERY.md`, `KNOWN_LIMITATIONS.md`, `FINAL_YEAR_REPORT.md`, `SYNOPSIS.md`, `VIVA_PREPARATION.md`)

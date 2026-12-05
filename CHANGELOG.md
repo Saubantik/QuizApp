@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.1.0] — Native Windows Desktop Control Center & Auto-Prerequisite Installer
+- **Native WPF Desktop Launcher (`QuizApp.exe`)**: Replaced the legacy console launcher with a modern dark-themed native Windows WPF Desktop Control Center (`-target:winexe`, zero `cmd.exe` windows, Windows 10/11 immersive dark title bar, embedded custom icon).
+- **Automatic Prerequisite Checking & Installation**: Detects **Node.js (v20+)**, **Docker Desktop**, **npm dependencies & Prisma ORM**, **`.env` & seeded 1,023-question database**, and the **Production Web Bundle**. Missing system tools (`Node.js LTS`, `Docker Desktop`) are installed automatically via Windows Package Manager (`winget`) with live registry `PATH` refresh before launching QuizApp.
+- **Visual Controls & Native Dialogs**: Added real-time service indicators (`:3000`, `:4001`, Docker/DB), streaming Activity Log with Copy/Clear, and dark-themed masked-password dialogs for **Create Admin** and **Seed Demo Data**, plus one-click **Backup DB**, **Rebuild App**, and **Run System Health Diagnostics**.
+- **Hardened Process Orchestration**: Added `pg_isready` startup polling, automatic cryptographic 64-hex `SESSION_SECRET` generation on fresh `.env` creation, non-interactive CLI flags (`--backup`, `--rebuild`, `--demo-seed`, `--health`, `--ensure-setup`), and Windows ShellExecute handle isolation so background servers never leak parent stdout pipes.
+
 ## [1.0.1] — UI Polish, Custom Branding & Launcher Reliability
 - **Custom Brand Icon**: Added a custom multi-resolution QuizApp icon embedded directly into `QuizApp.exe` (`scripts/quizapp.ico`), configured as the Next.js favicon (`src/app/icon.png`), and featured in `README.md`.
 - **Commercial-Grade UI Polish**: Removed raw route patterns (`(/user/*)`, `(/admin/*)`), CLI instructions, and internal database/engine jargon across all public, auth, learner, and administrator screens.

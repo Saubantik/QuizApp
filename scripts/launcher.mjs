@@ -1,4 +1,5 @@
 import { execSync, spawn } from "child_process";
+import crypto from "crypto";
 import fs from "fs";
 import path from "path";
 import readline from "readline/promises";
@@ -16,6 +17,11 @@ const NO_BROWSER = ARGS.has("--no-browser");
 const FLAG_START = ARGS.has("--start");
 const FLAG_STOP = ARGS.has("--stop");
 const FLAG_ADMIN = ARGS.has("--admin");
+const FLAG_BACKUP = ARGS.has("--backup");
+const FLAG_REBUILD = ARGS.has("--rebuild");
+const FLAG_DEMO_SEED = ARGS.has("--demo-seed");
+const FLAG_HEALTH = ARGS.has("--health");
+const FLAG_ENSURE_SETUP = ARGS.has("--ensure-setup");
 
 fs.mkdirSync(LOG_DIR, { recursive: true });
 
@@ -65,7 +71,18 @@ async function ensureDocker() {
   const exe = candidates.find((p) => p && fs.existsSync(p));
   if (exe) {
     log("Starting Docker Desktop...");
-    spawn(exe, [], { detached: true, stdio: "ignore" }).unref();
+    if (process.platform === "win32") {
+      try {
+        const q = `'${exe.replace(/'/g, "''")}'`;
+        execSync(`powershell -NoProfile -Command "Start-Process -FilePath ${q}"`, {
+          stdio: "ignore",
+        });
+      } catch {
+        spawn(exe, [], { detached: true, stdio: "ignore" }).unref();
+      }
+    } else {
+      spawn(exe, [], { detached: true, stdio: "ignore" }).unref();
+    }
     for (let i = 0; i < 45; i++) {
       await sleep(2000);
       if (isDockerReady()) {
@@ -77,14 +94,33 @@ async function ensureDocker() {
   return false;
 }
 
+async function waitForPostgresReady() {
+  for (let i = 0; i < 30; i++) {
+    try {
+      execSync("docker exec quizapp-postgres pg_isready -U quizapp -d quizapp", {
+        stdio: "ignore",
+      });
+      return true;
+    } catch {
+      await sleep(1000);
+    }
+  }
+  return false;
+}
+
 async function ensureInfrastructure() {
   const envPath = path.join(ROOT, ".env");
   const envExample = path.join(ROOT, ".env.example");
   if (!fs.existsSync(envPath) && fs.existsSync(envExample)) {
-    log("Creating .env from .env.example...");
+    log("Creating .env from .env.example with a fresh session secret...");
+    const freshSecret = crypto.randomBytes(32).toString("hex");
     const content = fs
       .readFileSync(envExample, "utf8")
-      .replace('REDIS_URL=""', 'REDIS_URL="redis://localhost:6379"');
+      .replace('REDIS_URL=""', 'REDIS_URL="redis://localhost:6379"')
+      .replace(
+        'SESSION_SECRET="dev_only_change_me_to_a_long_random_64_char_secret_in_production"',
+        `SESSION_SECRET="${freshSecret}"`
+      );
     fs.writeFileSync(envPath, content);
   }
 
@@ -95,6 +131,8 @@ async function ensureInfrastructure() {
       cwd: ROOT,
       stdio: "inherit",
     });
+    log("Waiting for PostgreSQL to accept connections...");
+    await waitForPostgresReady();
   } else {
     log("[WARN] Docker Desktop is not running. Using existing DATABASE_URL.");
   }
@@ -160,6 +198,35 @@ function stopAppProcessesOnly() {
   }
 }
 
+function spawnDetachedService(exePath, args) {
+  if (process.platform === "win32") {
+    const q = (s) => `'${String(s).replace(/'/g, "''")}'`;
+    const argArray = args.map((a) => q(a)).join(",");
+    // Start-Process without stream redirection uses ShellExecuteEx (bInheritHandles=FALSE),
+    // preventing background servers from inheriting parent CLI/GUI stdout pipe handles.
+    const psCmd =
+      `$p = Start-Process -FilePath ${q(exePath)} -ArgumentList @(${argArray}) ` +
+      `-WorkingDirectory ${q(ROOT)} -WindowStyle Hidden -PassThru; ` +
+      `Write-Output $p.Id`;
+    const pidStr = execSync(`powershell -NoProfile -Command "${psCmd}"`, {
+      cwd: ROOT,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+    const pid = Number(pidStr);
+    return Number.isFinite(pid) && pid > 0 ? pid : null;
+  }
+
+  const proc = spawn(exePath, args, {
+    cwd: ROOT,
+    detached: true,
+    windowsHide: true,
+    stdio: "ignore",
+  });
+  proc.unref();
+  return proc.pid ?? null;
+}
+
 async function startQuizApp() {
   const currentBuildId = getCurrentBuildId();
   if (await isHealthy(`${APP_URL}/api/health`)) {
@@ -196,32 +263,21 @@ async function startQuizApp() {
   log(`Starting QuizApp Web Server (next ${webCmd})...`);
 
   const nextBin = path.join(ROOT, "node_modules", "next", "dist", "bin", "next");
-  const webOut = fs.openSync(path.join(LOG_DIR, "web.log"), "a");
-  const webProc = spawn(process.execPath, [nextBin, webCmd, "-p", "3000"], {
-    cwd: ROOT,
-    detached: true,
-    windowsHide: true,
-    stdio: ["ignore", webOut, webOut],
-  });
-  webProc.unref();
+  const webPid = spawnDetachedService(process.execPath, [nextBin, webCmd, "-p", "3000"]);
 
   log("Starting QuizApp Multiplayer Realtime Server (port 4001)...");
   const tsxBin = path.join(ROOT, "node_modules", "tsx", "dist", "cli.mjs");
-  const rtOut = fs.openSync(path.join(LOG_DIR, "realtime.log"), "a");
-  const rtProc = spawn(process.execPath, [tsxBin, path.join(ROOT, "server", "realtime.ts")], {
-    cwd: ROOT,
-    detached: true,
-    windowsHide: true,
-    stdio: ["ignore", rtOut, rtOut],
-  });
-  rtProc.unref();
+  const realtimePid = spawnDetachedService(
+    process.execPath,
+    [tsxBin, path.join(ROOT, "server", "realtime.ts")]
+  );
 
   fs.writeFileSync(
     PID_FILE,
     JSON.stringify(
       {
-        webPid: webProc.pid,
-        realtimePid: rtProc.pid,
+        webPid,
+        realtimePid,
         buildId: currentBuildId,
         startedAt: new Date().toISOString(),
       },
@@ -302,14 +358,21 @@ async function runBackup() {
 async function runDemoSeed() {
   await ensureInfrastructure();
   await sleep(1500);
-  const rl = readline.createInterface({ input, output });
-  const adminPass =
-    process.env.DEMO_ADMIN_PASSWORD ||
-    (await rl.question("Demo Admin password (e.g. AdminDemo123!): ")).trim();
-  const userPass =
-    process.env.DEMO_USER_PASSWORD ||
-    (await rl.question("Demo Learner password (e.g. StudentDemo123!): ")).trim();
-  rl.close();
+  let adminPass = (process.env.DEMO_ADMIN_PASSWORD || "").trim();
+  let userPass = (process.env.DEMO_USER_PASSWORD || "").trim();
+  if (!adminPass || !userPass) {
+    const rl = readline.createInterface({ input, output });
+    try {
+      if (!adminPass) {
+        adminPass = (await rl.question("Demo Admin password (e.g. AdminDemo123!): ")).trim();
+      }
+      if (!userPass) {
+        userPass = (await rl.question("Demo Learner password (e.g. StudentDemo123!): ")).trim();
+      }
+    } finally {
+      rl.close();
+    }
+  }
 
   const tsxBin = path.join(ROOT, "node_modules", "tsx", "dist", "cli.mjs");
   execSync(`"${process.execPath}" "${tsxBin}" "${path.join(ROOT, "scripts", "demo-seed.ts")}"`, {
@@ -322,6 +385,15 @@ async function runDemoSeed() {
       DEMO_USER_PASSWORD: userPass,
     },
   });
+}
+
+async function runEnsureSetup() {
+  await ensureInfrastructure();
+  if (!getCurrentBuildId()) {
+    log("No production build detected — building QuizApp production bundle...");
+    await runRebuild();
+  }
+  log("All QuizApp project prerequisites are installed and verified.");
 }
 
 async function runRebuild() {
@@ -400,6 +472,26 @@ async function main() {
   }
   if (FLAG_ADMIN) {
     await createAdminInteractive();
+    return;
+  }
+  if (FLAG_BACKUP) {
+    await runBackup();
+    return;
+  }
+  if (FLAG_REBUILD) {
+    await runRebuild();
+    return;
+  }
+  if (FLAG_DEMO_SEED) {
+    await runDemoSeed();
+    return;
+  }
+  if (FLAG_HEALTH) {
+    await runHealthCheck();
+    return;
+  }
+  if (FLAG_ENSURE_SETUP) {
+    await runEnsureSetup();
     return;
   }
   if (FLAG_START || CHECK_ONLY || NO_BROWSER) {

@@ -9,7 +9,7 @@ Statuses: `Not started` | `In progress` | `Implemented` | `Verified` | `Blocked`
 | P0 | Foundation | Public Website (`/`, `/about`, `/faq`, `/contact`, `/privacy`, `/terms`, `/verify/[code]`) | Verified | Real PostgreSQL metrics, team credits, QR certificate verification |
 | P0 | Auth | Separate User Login (`/login/user`), Admin Login (`/login/admin`), Portal Selector (`/login`) | Verified | Server-enforced portal-role policy + maintenance mode guard |
 | P0 | Auth | User Registration (`/register`, `USER` role enforced) + Argon2id | Verified | Role injection blocked in live E2E + unit tests |
-| P0 | Auth | Secure Admin CLI (`npm run admin:create` & `QuizApp.exe` option `[3]`) | Verified | Interactive/env CLI with AuditLog entry |
+| P0 | Auth | Secure Admin CLI (`npm run admin:create` & `QuizApp.exe` Create Admin dialog) | Verified | Interactive/env CLI & masked WPF dialog with AuditLog entry |
 | P0 | Auth | HTTP-only DB Sessions, Revocation, Redis Distributed Rate Limiting, Password Recovery | Verified | Redis `INCR`/`PEXPIRE` with automatic in-memory fallback |
 | P0 | Auth | Server-side RBAC (`requireUserPage`, `requireAdminPage`, `requireApiAdmin`) & Last-Admin Protection | Verified | HTTP 403 enforced on `/api/admin/*` in live E2E test |
 | P0 | Admin | Admin Dashboard, User Management, Category Management | Verified | Real DB metrics, suspend/reactivate, session revocation, audit logged |
@@ -31,6 +31,6 @@ Statuses: `Not started` | `In progress` | `Implemented` | `Verified` | `Blocked`
 | P1 | Privacy | Personal Data Export (`/api/user/export`) & Account Deletion/Anonymization | Verified | Account deletion verified live in E2E cleanup |
 | P1 | Community | Community Quiz Studio (`/user/create-quiz`) & Admin Moderation Approval (`/admin/moderation`) | Verified | Unmoderated community quizzes verified hidden from `/api/quizzes` |
 | P1 | Multiplayer | Authenticated Socket.IO Real-Time Multiplayer (`server/realtime.ts`, `/user/multiplayer`) | Verified | Live health check on `:4001/health` verified |
-| P1 | DevOps | `QuizApp.exe` Unified Launcher (Custom Icon + Build-ID Sync), Docker Compose (Postgres+Redis+Mailpit), Backup/Restore, CI Template | Verified | Live startup (4s), stale-build restart guard, 528 KB SQL backup, and clean shutdown (`LEFTOVER_PORTS=0`) verified |
+| P1 | DevOps | Native WPF Desktop Control Center (`QuizApp.exe` — Auto-Prerequisite Installer, Custom Icon, Build-ID Sync), Docker Compose, Backup/Restore, CI Template | Verified | Visual WPF QA, live startup, 604 KB SQL backup, live E2E (`2/2`), and clean shutdown (`LEFTOVER_PORTS=0`) verified |
 | P2 | Extensions | Optional External AI / Ollama Provider | Optional | Configurable via `.env`; local assistant runs offline by default |
 | P0 | Docs | README, Architecture, Database, API, Security, Guides, Final-Year Report, Synopsis, Viva Guide | Verified | Published on GitHub (`https://github.com/Saubantik/QuizApp`) |
