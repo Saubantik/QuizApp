@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.2.0] — Accessible Modals, Scannable 2FA QR, Gameplay Shortcuts & Question Bank Pagination
+- **Reusable Accessible Modal System (`src/components/ui/Modal.tsx`)**: Eliminated every native browser `window.confirm` and `window.prompt` across the entire app, replacing them with Escape-closable, backdrop-blurred themed dialogs:
+  - **Submit Assessment Summary Modal** (displays live Answered, Unanswered, and Flagged counts before finalizing).
+  - **Structured Report Question Modal** (issue category selector + details field).
+  - **Versioned Question Editor Modal** in the Admin Question Bank (edits Question Text, Difficulty, Explanation, and Version Change Note while creating `v+1`).
+  - **2FA Disable & Account Deletion Confirmation Modals**.
+- **Scannable 2FA QR Code Setup**: `/api/user/settings` now returns a scannable `qrDataUrl` PNG for Google Authenticator / Authy / 1Password alongside one-click **Copy Setup Key** and **Copy All Recovery Codes**.
+- **Quiz Player Keyboard Shortcuts**: Added `1–4` / `A–D` option selection and `F` flag toggling alongside `←`/`→` navigation, with a subtle shortcut legend under the Question Navigator.
+- **Admin Question Bank Pagination & Filters**: Added Difficulty and Publication Status filters plus full `Page X of Y` pagination controls across all 1,023+ questions.
+- **Mobile Navigation Drawer & Unified Brand Icon**: Added a responsive mobile navigation menu to `PublicHeader.tsx` (tested down to `390px`), applied our custom `QuizApp` icon across Header, Footer, Learner Sidebar, and Printable Certificates, and polished custom scrollbars, smooth scrolling, and print styles in `globals.css`.
+
 ## [1.1.0] — Native Windows Desktop Control Center & Auto-Prerequisite Installer
 - **Native WPF Desktop Launcher (`QuizApp.exe`)**: Replaced the legacy console launcher with a modern dark-themed native Windows WPF Desktop Control Center (`-target:winexe`, zero `cmd.exe` windows, Windows 10/11 immersive dark title bar, embedded custom icon).
 - **Automatic Prerequisite Checking & Installation**: Detects **Node.js (v20+)**, **Docker Desktop**, **npm dependencies & Prisma ORM**, **`.env` & seeded 1,023-question database**, and the **Production Web Bundle**. Missing system tools (`Node.js LTS`, `Docker Desktop`) are installed automatically via Windows Package Manager (`winget`) with live registry `PATH` refresh before launching QuizApp.

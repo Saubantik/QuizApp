@@ -13,7 +13,7 @@
 - **Custom Quiz Builder (`/user/custom-quiz`)**: Pick a preset (*Quick Quiz*, *General Practice*, *Exam Preparation*, *Hard Challenge*, *Speed Test*, *Review Mistakes*), select categories/difficulty/mode, verify the live eligible question pool count, and start.
 - **Gameplay (`/user/play/[attemptId]`)**:
   - Answers autosave continuously to PostgreSQL; refreshing the browser restores your saved progress and remaining server countdown.
-  - Navigate via the Question Navigator panel or **`ArrowLeft` / `ArrowRight`** keys.
+  - Navigate via the Question Navigator panel or keyboard shortcuts (**`←` / `→`** navigate, **`A–D` / `1–4`** select options, **`F`** flag).
   - In **Practice Mode**, click **Check Answer** for immediate explanations.
   - In **Survival Mode**, keep track of your 3 server-enforced lives.
 
@@ -34,4 +34,4 @@
 - **Real-Time Multiplayer (`/user/multiplayer`)**: Create or join a live 6-character Socket.IO quiz room.
 
 ## 5. Profile, 2FA & Privacy (`/user/settings`)
-Update your profile and time zone, change your password, enable or disable **TOTP Two-Factor Authentication** (with one-time recovery codes), revoke other browser sessions, download a **Personal Data JSON Export**, or delete and anonymize your account.
+Update your profile and time zone, change your password, enable or disable **Two-Factor Authentication** via a scannable authenticator QR code (with one-click recovery code copy), revoke other browser sessions, download a **Personal Data JSON Export**, or delete and anonymize your account.

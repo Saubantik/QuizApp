@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import brandIcon from "@/app/icon.png";
 import {
   LayoutDashboard,
   Compass,
@@ -22,7 +24,6 @@ import {
   LogOut,
   Menu,
   X,
-  GraduationCap,
   Bell,
   PenSquare,
   Users,
@@ -86,9 +87,7 @@ export function UserShell({
       {/* Desktop Sidebar */}
       <aside className="hidden w-64 shrink-0 flex-col border-r border-border bg-card lg:flex">
         <div className="flex h-16 items-center gap-2.5 border-b border-border px-5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <GraduationCap className="h-4 w-4" />
-          </span>
+          <Image src={brandIcon} alt="QuizApp" width={32} height={32} className="h-8 w-8 shrink-0 rounded-lg" />
           <div className="leading-tight">
             <p className="text-sm font-bold">QuizApp</p>
             <p className="text-[11px] text-muted-foreground">Learner Panel</p>

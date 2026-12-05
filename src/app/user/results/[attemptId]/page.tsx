@@ -16,7 +16,8 @@ import {
 } from "recharts";
 import { formatDuration, formatLabel, formatAnswerValue } from "@/lib/utils";
 import { MathText } from "@/components/quiz/MathText";
-import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, StatCard } from "@/components/ui/primitives";
+import { Modal } from "@/components/ui/Modal";
+import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Label, Select, StatCard, Textarea } from "@/components/ui/primitives";
 
 interface ResultQuestion {
   id: string;
@@ -65,6 +66,10 @@ export default function AttemptResultsPage() {
   const [questions, setQuestions] = useState<ResultQuestion[]>([]);
   const [tab, setTab] = useState<"qa" | "stats">("qa");
   const [filter, setFilter] = useState<"all" | "correct" | "incorrect" | "unanswered" | "flagged">("all");
+  const [reportTarget, setReportTarget] = useState<{ questionId: string; questionText: string } | null>(null);
+  const [reportReason, setReportReason] = useState("Incorrect answer key");
+  const [reportDetails, setReportDetails] = useState("");
+  const [submittingReport, setSubmittingReport] = useState(false);
 
   useEffect(() => {
     fetch(`/api/attempts/${params.attemptId}`)
@@ -268,24 +273,10 @@ export default function AttemptResultsPage() {
                   <div className="pt-1">
                     <button
                       type="button"
-                      onClick={async () => {
-                        const reason = window.prompt(
-                          "Report an issue with this question (e.g. typo, ambiguous wording, incorrect key):"
-                        );
-                        if (!reason || reason.trim().length < 3) return;
-                        const res = await fetch("/api/user/reports", {
-                          method: "POST",
-                          headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify({
-                            questionId: q.questionId,
-                            reason: reason.trim(),
-                          }),
-                        });
-                        if (res.ok) {
-                          toast.success("Question reported to administrators for moderation review.");
-                        } else {
-                          toast.error("Unable to submit report.");
-                        }
+                      onClick={() => {
+                        setReportTarget({ questionId: q.questionId!, questionText: q.questionText });
+                        setReportReason("Incorrect answer key");
+                        setReportDetails("");
                       }}
                       className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive"
                     >
@@ -316,6 +307,77 @@ export default function AttemptResultsPage() {
           </CardContent>
         </Card>
       )}
+
+      <Modal
+        open={Boolean(reportTarget)}
+        onClose={() => setReportTarget(null)}
+        title="Report Question Issue"
+        description="Help us improve question accuracy — reports are routed directly to administrators."
+        size="sm"
+        footer={
+          <>
+            <Button variant="outline" size="sm" onClick={() => setReportTarget(null)}>
+              Cancel
+            </Button>
+            <Button
+              size="sm"
+              disabled={submittingReport}
+              onClick={async () => {
+                if (!reportTarget) return;
+                setSubmittingReport(true);
+                try {
+                  const res = await fetch("/api/user/reports", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      questionId: reportTarget.questionId,
+                      reason: reportReason,
+                      details: reportDetails.trim() || undefined,
+                    }),
+                  });
+                  if (res.ok) {
+                    toast.success("Question reported for moderation review.");
+                    setReportTarget(null);
+                  } else {
+                    toast.error("Unable to submit report.");
+                  }
+                } finally {
+                  setSubmittingReport(false);
+                }
+              }}
+            >
+              {submittingReport ? "Submitting..." : "Submit Report"}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3.5 text-sm">
+          {reportTarget ? (
+            <p className="line-clamp-2 rounded-md bg-muted/60 p-2.5 text-xs text-muted-foreground">
+              {reportTarget.questionText}
+            </p>
+          ) : null}
+          <div className="space-y-1.5">
+            <Label>Issue Category</Label>
+            <Select value={reportReason} onChange={(e) => setReportReason(e.target.value)}>
+              <option value="Incorrect answer key">Incorrect answer key</option>
+              <option value="Typo or formatting error">Typo or formatting error</option>
+              <option value="Ambiguous wording">Ambiguous wording</option>
+              <option value="Explanation needs improvement">Explanation needs improvement</option>
+              <option value="Other issue">Other issue</option>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label>Additional Details (optional)</Label>
+            <Textarea
+              rows={3}
+              placeholder="Explain what looks incorrect or unclear..."
+              value={reportDetails}
+              onChange={(e) => setReportDetails(e.target.value)}
+            />
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

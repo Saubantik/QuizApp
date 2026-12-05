@@ -1,5 +1,6 @@
+import Image from "next/image";
 import Link from "next/link";
-import { GraduationCap } from "lucide-react";
+import brandIcon from "@/app/icon.png";
 
 export function PublicFooter() {
   return (
@@ -8,9 +9,7 @@ export function PublicFooter() {
         <div className="grid gap-8 md:grid-cols-4">
           <div className="space-y-3">
             <div className="flex items-center gap-2 font-semibold">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <GraduationCap className="h-4 w-4" />
-              </span>
+              <Image src={brandIcon} alt="QuizApp" width={32} height={32} className="h-8 w-8 rounded-lg" />
               <span>QuizApp</span>
             </div>
             <p className="text-sm text-muted-foreground">

@@ -2,8 +2,9 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { toast } from "sonner";
-import { Download } from "lucide-react";
+import { Download, ChevronLeft, ChevronRight } from "lucide-react";
 import { formatLabel } from "@/lib/utils";
+import { Modal } from "@/components/ui/Modal";
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, Label, Select, Textarea } from "@/components/ui/primitives";
 
 interface CategoryOption {
@@ -15,6 +16,7 @@ interface QuestionRow {
   id: string;
   code: string;
   questionText: string;
+  explanation?: string | null;
   difficulty: string;
   questionType: string;
   publicationStatus: string;
@@ -26,10 +28,20 @@ export default function AdminQuestionsPage() {
   const [categories, setCategories] = useState<CategoryOption[]>([]);
   const [questions, setQuestions] = useState<QuestionRow[]>([]);
   const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const pageSize = 25;
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
+  const [difficultyFilter, setDifficultyFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [showImport, setShowImport] = useState(false);
+  const [editingQuestion, setEditingQuestion] = useState<QuestionRow | null>(null);
+  const [editText, setEditText] = useState("");
+  const [editDifficulty, setEditDifficulty] = useState("MEDIUM");
+  const [editExplanation, setEditExplanation] = useState("");
+  const [editChangeNote, setEditChangeNote] = useState("");
+  const [savingEdit, setSavingEdit] = useState(false);
   const [importJson, setImportJson] = useState(
     '[\n  {\n    "categorySlug": "computer-science",\n    "difficulty": "EASY",\n    "questionType": "SINGLE_CHOICE",\n    "questionText": "Which data structure follows LIFO order?",\n    "options": [{"id":"A","text":"Queue"},{"id":"B","text":"Stack"}],\n    "correctAnswer": "B",\n    "explanation": "A Stack follows Last-In, First-Out (LIFO)."\n  }\n]'
   );
@@ -51,16 +63,21 @@ export default function AdminQuestionsPage() {
   });
 
   const loadQuestions = useCallback(async () => {
-    const params = new URLSearchParams({ pageSize: "25" });
+    const params = new URLSearchParams({
+      page: String(page),
+      pageSize: String(pageSize),
+    });
     if (search) params.set("q", search);
     if (categoryFilter) params.set("categoryId", categoryFilter);
+    if (difficultyFilter) params.set("difficulty", difficultyFilter);
+    if (statusFilter) params.set("status", statusFilter);
     const res = await fetch(`/api/admin/questions?${params.toString()}`);
     const json = await res.json();
     if (res.ok) {
       setQuestions(json.data.questions);
       setTotal(json.data.total);
     }
-  }, [search, categoryFilter]);
+  }, [page, search, categoryFilter, difficultyFilter, statusFilter]);
 
   useEffect(() => {
     fetch("/api/admin/categories")
@@ -387,18 +404,54 @@ export default function AdminQuestionsPage() {
             <Input
               placeholder="Search code or text..."
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-56"
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              className="w-52"
             />
             <Select
               value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value)}
-              className="w-52"
+              onChange={(e) => {
+                setCategoryFilter(e.target.value);
+                setPage(1);
+              }}
+              className="w-48"
             >
               <option value="">All Categories</option>
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
+                </option>
+              ))}
+            </Select>
+            <Select
+              value={difficultyFilter}
+              onChange={(e) => {
+                setDifficultyFilter(e.target.value);
+                setPage(1);
+              }}
+              className="w-36"
+            >
+              <option value="">All Levels</option>
+              {["BEGINNER", "EASY", "MEDIUM", "HARD", "EXPERT"].map((d) => (
+                <option key={d} value={d}>
+                  {formatLabel(d)}
+                </option>
+              ))}
+            </Select>
+            <Select
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
+                setPage(1);
+              }}
+              className="w-36"
+            >
+              <option value="">All Statuses</option>
+              {["PUBLISHED", "DRAFT", "UNPUBLISHED", "ARCHIVED"].map((s) => (
+                <option key={s} value={s}>
+                  {formatLabel(s)}
                 </option>
               ))}
             </Select>
@@ -441,24 +494,12 @@ export default function AdminQuestionsPage() {
                         <Button
                           size="sm"
                           variant="outline"
-                          onClick={async () => {
-                            const updatedText = window.prompt(
-                              `Edit question ${q.code} (creates new version v${q.version + 1}):`,
-                              q.questionText
-                            );
-                            if (!updatedText || updatedText.trim() === q.questionText) return;
-                            const res = await fetch(`/api/admin/questions/${q.id}`, {
-                              method: "PATCH",
-                              headers: { "Content-Type": "application/json" },
-                              body: JSON.stringify({
-                                questionText: updatedText.trim(),
-                                changeNote: "Edited from Question Bank UI",
-                              }),
-                            });
-                            if (res.ok) {
-                              toast.success(`Updated ${q.code} to v${q.version + 1}.`);
-                              void loadQuestions();
-                            }
+                          onClick={() => {
+                            setEditingQuestion(q);
+                            setEditText(q.questionText);
+                            setEditDifficulty(q.difficulty);
+                            setEditExplanation(q.explanation ?? "");
+                            setEditChangeNote("");
                           }}
                         >
                           Edit
@@ -473,8 +514,127 @@ export default function AdminQuestionsPage() {
               </tbody>
             </table>
           </div>
+
+          {total > pageSize ? (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-xs text-muted-foreground">
+              <span>
+                Showing {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, total)} of{" "}
+                {total.toLocaleString()} questions
+              </span>
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={page <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" /> Previous
+                </Button>
+                <span className="px-2 font-medium text-foreground">
+                  Page {page} of {Math.max(1, Math.ceil(total / pageSize))}
+                </span>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={page * pageSize >= total}
+                  onClick={() => setPage((p) => p + 1)}
+                >
+                  Next <ChevronRight className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            </div>
+          ) : null}
         </CardContent>
       </Card>
+
+      <Modal
+        open={Boolean(editingQuestion)}
+        onClose={() => setEditingQuestion(null)}
+        title={
+          editingQuestion
+            ? `Edit Question ${editingQuestion.code} (creates v${editingQuestion.version + 1})`
+            : "Edit Question"
+        }
+        description="Edits preserve historical attempt snapshots by creating a new question version."
+        size="lg"
+        footer={
+          <>
+            <Button variant="outline" size="sm" onClick={() => setEditingQuestion(null)}>
+              Cancel
+            </Button>
+            <Button
+              size="sm"
+              disabled={savingEdit || editText.trim().length < 5}
+              onClick={async () => {
+                if (!editingQuestion) return;
+                setSavingEdit(true);
+                try {
+                  const res = await fetch(`/api/admin/questions/${editingQuestion.id}`, {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      questionText: editText.trim(),
+                      difficulty: editDifficulty,
+                      explanation: editExplanation.trim(),
+                      changeNote: editChangeNote.trim() || "Edited from Question Bank UI",
+                    }),
+                  });
+                  if (res.ok) {
+                    toast.success(`Updated ${editingQuestion.code} to v${editingQuestion.version + 1}.`);
+                    setEditingQuestion(null);
+                    void loadQuestions();
+                  } else {
+                    toast.error("Failed to update question.");
+                  }
+                } finally {
+                  setSavingEdit(false);
+                }
+              }}
+            >
+              {savingEdit ? "Saving..." : "Save New Version"}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <div className="space-y-1.5">
+            <Label>Question Text</Label>
+            <Textarea
+              rows={4}
+              value={editText}
+              onChange={(e) => setEditText(e.target.value)}
+            />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label>Difficulty</Label>
+              <Select value={editDifficulty} onChange={(e) => setEditDifficulty(e.target.value)}>
+                {["BEGINNER", "EASY", "MEDIUM", "HARD", "EXPERT"].map((d) => (
+                  <option key={d} value={d}>
+                    {formatLabel(d)}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Version Change Note (optional)</Label>
+              <Input
+                placeholder="e.g. Clarified wording and explanation"
+                value={editChangeNote}
+                onChange={(e) => setEditChangeNote(e.target.value)}
+              />
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label>Detailed Explanation</Label>
+            <Textarea
+              rows={3}
+              value={editExplanation}
+              onChange={(e) => setEditExplanation(e.target.value)}
+            />
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

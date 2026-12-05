@@ -11,7 +11,7 @@ Then sign in at **`/login/admin`**. Press **`Ctrl+K`** anywhere inside the conso
 
 ## 2. Managing the Independent Question Bank (`/admin/questions` & `/admin/categories`)
 - **Categories (`/admin/categories`)**: Organize subjects, toggle active status, and view question/quiz volumes across 33+ academic categories.
-- **Create & Versioned Edit (`/admin/questions`)**: Author questions across Single Choice, Multiple Choice, True/False, Fill in the Blank, Short Answer, Numerical, Code-Based, and Descriptive types. Clicking **Edit** increments the question version (`v2`, `v3`, ...) while preserving historical attempt snapshots.
+- **Create, Filter, Paginate & Versioned Edit (`/admin/questions`)**: Browse all 1,023+ questions with search, category, difficulty, and status filters plus pagination. Author questions across Single Choice, Multiple Choice, True/False, Fill in the Blank, Short Answer, Numerical, Code-Based, and Descriptive types. Clicking **Edit** opens the Versioned Question Editor modal (`v2`, `v3`, ...) while preserving historical attempt snapshots.
 - **Bulk Import JSON**: Open **Bulk Import JSON**, run **Dry-Run Validate** first to catch malformed entries, then **Commit Import** (imported items are saved as drafts pending review until approved and published).
 - **Safe Exports (`/admin/reports` & `/admin/questions`)**: Download formula-injection-safe **CSV**, **XLSX**, or **JSON** archives.
 

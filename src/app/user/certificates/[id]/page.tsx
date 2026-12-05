@@ -1,7 +1,9 @@
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
-import { GraduationCap, BadgeCheck } from "lucide-react";
+import { BadgeCheck } from "lucide-react";
+import brandIcon from "@/app/icon.png";
 import { prisma } from "@/lib/db/prisma";
 import { requireUserPage } from "@/lib/auth/session";
 import { PrintButton } from "@/components/quiz/PrintButton";
@@ -36,9 +38,13 @@ export default async function CertificatePrintPage({
 
       {/* Frame-ready Certificate */}
       <div className="rounded-xl border-4 border-double border-primary/50 bg-card p-10 text-center shadow-sm sm:p-14">
-        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-          <GraduationCap className="h-8 w-8" />
-        </div>
+        <Image
+          src={brandIcon}
+          alt="QuizApp"
+          width={56}
+          height={56}
+          className="mx-auto mb-4 h-14 w-14 rounded-xl"
+        />
 
         <p className="text-xs font-semibold uppercase tracking-[0.25em] text-primary">
           QuizApp — Learn. Challenge. Improve.

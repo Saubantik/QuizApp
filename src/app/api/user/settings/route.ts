@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import QRCode from "qrcode";
 import { AccountStatus, Role } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { clearSessionCookie, countActiveAdmins, requireApiAuth } from "@/lib/auth/session";
@@ -45,11 +46,15 @@ export async function PATCH(req: NextRequest) {
 
     if (body.action === "setup_2fa") {
       const setup = generateTotpSetup(user.username);
+      const qrDataUrl = await QRCode.toDataURL(setup.otpauthUrl, {
+        width: 180,
+        margin: 1,
+      });
       await prisma.user.update({
         where: { id: user.id },
         data: { totpSecret: setup.secret, totpEnabled: false },
       });
-      return apiSuccess(setup, 200, requestId);
+      return apiSuccess({ ...setup, qrDataUrl }, 200, requestId);
     }
 
     if (body.action === "enable_2fa") {

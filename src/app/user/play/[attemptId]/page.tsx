@@ -3,9 +3,10 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Clock, Flag, CheckCircle2, HelpCircle, ChevronLeft, ChevronRight, Send } from "lucide-react";
+import { Clock, Flag, CheckCircle2, HelpCircle, ChevronLeft, ChevronRight, Send, AlertTriangle } from "lucide-react";
 import { formatDuration, formatLabel, cn } from "@/lib/utils";
 import { MathText } from "@/components/quiz/MathText";
+import { Modal } from "@/components/ui/Modal";
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Input, Textarea } from "@/components/ui/primitives";
 
 interface PlayQuestion {
@@ -52,6 +53,7 @@ export default function QuizPlayPage() {
   } | null>(null);
   const [saving, setSaving] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [showSubmitModal, setShowSubmitModal] = useState(false);
   const autoSubmittedRef = useRef(false);
 
   const loadAttempt = useCallback(async () => {
@@ -114,9 +116,59 @@ export default function QuizPlayPage() {
     return () => clearInterval(timer);
   }, [remainingSec, handleSubmit]);
 
-  // Accessible keyboard shortcuts (ArrowLeft / ArrowRight when not typing in an input)
+  const currentQ = questions[currentIndex];
+
+  const saveAnswer = useCallback(
+    async (qId: string, selectedAnswer: unknown, checkAnswer = false) => {
+      setQuestions((prev) =>
+        prev.map((q) => (q.id === qId ? { ...q, selectedAnswer } : q))
+      );
+      setSaving(true);
+      try {
+        const res = await fetch(`/api/attempts/${attemptId}/answer`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ attemptQuestionId: qId, selectedAnswer, checkAnswer }),
+        });
+        const json = await res.json();
+        if (res.ok && json?.data) {
+          if (json.data.practiceFeedback) {
+            setPracticeFeedback(json.data.practiceFeedback);
+          }
+          if (typeof json.data.livesRemaining === "number") {
+            setAttempt((a) => (a ? { ...a, livesRemaining: json.data.livesRemaining } : a));
+          }
+          if (json.data.survivalEnded) {
+            toast.error("All survival lives exhausted — attempt finalized.");
+            router.replace(`/user/results/${attemptId}`);
+          }
+        }
+      } finally {
+        setSaving(false);
+      }
+    },
+    [attemptId, router]
+  );
+
+  const toggleFlag = useCallback(
+    async (q: PlayQuestion) => {
+      const nextFlag = !q.isFlagged;
+      setQuestions((prev) =>
+        prev.map((item) => (item.id === q.id ? { ...item, isFlagged: nextFlag } : item))
+      );
+      await fetch(`/api/attempts/${attemptId}/answer`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ attemptQuestionId: q.id, isFlagged: nextFlag }),
+      });
+    },
+    [attemptId]
+  );
+
+  // Accessible keyboard shortcuts (ArrowLeft / ArrowRight, 1-4 / A-D for options, F to flag)
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
+      if (showSubmitModal || e.ctrlKey || e.metaKey || e.altKey) return;
       const tag = (e.target as HTMLElement | null)?.tagName?.toLowerCase();
       if (tag === "input" || tag === "textarea" || tag === "select") return;
       if (e.key === "ArrowRight") {
@@ -127,11 +179,33 @@ export default function QuizPlayPage() {
         setCurrentIndex((i) => Math.max(0, i - 1));
         setShowHint(false);
         setPracticeFeedback(null);
+      } else if ((e.key === "f" || e.key === "F") && currentQ) {
+        e.preventDefault();
+        void toggleFlag(currentQ);
+      } else if (currentQ?.options && currentQ.options.length > 0) {
+        const lower = e.key.toLowerCase();
+        const numIdx = ["1", "2", "3", "4"].indexOf(lower);
+        const letterIdx = ["a", "b", "c", "d"].indexOf(lower);
+        const optIdx = numIdx >= 0 ? numIdx : letterIdx;
+        if (optIdx >= 0 && optIdx < currentQ.options.length) {
+          const opt = currentQ.options[optIdx]!;
+          if (currentQ.questionType === "MULTIPLE_CHOICE") {
+            const selectedArr = Array.isArray(currentQ.selectedAnswer)
+              ? (currentQ.selectedAnswer as string[])
+              : [];
+            const next = selectedArr.includes(opt.id)
+              ? selectedArr.filter((x) => x !== opt.id)
+              : [...selectedArr, opt.id];
+            void saveAnswer(currentQ.id, next);
+          } else {
+            void saveAnswer(currentQ.id, opt.id);
+          }
+        }
       }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [questions.length]);
+  }, [questions.length, currentQ, saveAnswer, toggleFlag, showSubmitModal]);
 
   // Transparent focus-loss logging for formal examinations (disclosed, never auto-penalizes)
   useEffect(() => {
@@ -150,49 +224,6 @@ export default function QuizPlayPage() {
     return () => document.removeEventListener("visibilitychange", onVisibilityChange);
   }, [attempt, attemptId, currentIndex, questions]);
 
-  const currentQ = questions[currentIndex];
-
-  async function saveAnswer(qId: string, selectedAnswer: unknown, checkAnswer = false) {
-    setQuestions((prev) =>
-      prev.map((q) => (q.id === qId ? { ...q, selectedAnswer } : q))
-    );
-    setSaving(true);
-    try {
-      const res = await fetch(`/api/attempts/${attemptId}/answer`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ attemptQuestionId: qId, selectedAnswer, checkAnswer }),
-      });
-      const json = await res.json();
-      if (res.ok && json?.data) {
-        if (json.data.practiceFeedback) {
-          setPracticeFeedback(json.data.practiceFeedback);
-        }
-        if (typeof json.data.livesRemaining === "number") {
-          setAttempt((a) => (a ? { ...a, livesRemaining: json.data.livesRemaining } : a));
-        }
-        if (json.data.survivalEnded) {
-          toast.error("All survival lives exhausted — attempt finalized.");
-          router.replace(`/user/results/${attemptId}`);
-        }
-      }
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function toggleFlag(q: PlayQuestion) {
-    const nextFlag = !q.isFlagged;
-    setQuestions((prev) =>
-      prev.map((item) => (item.id === q.id ? { ...item, isFlagged: nextFlag } : item))
-    );
-    await fetch(`/api/attempts/${attemptId}/answer`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ attemptQuestionId: q.id, isFlagged: nextFlag }),
-    });
-  }
-
   if (!attempt || !currentQ) {
     return <div className="py-16 text-center text-sm text-muted-foreground">Loading assessment...</div>;
   }
@@ -200,6 +231,8 @@ export default function QuizPlayPage() {
   const answeredCount = questions.filter(
     (q) => q.selectedAnswer !== null && q.selectedAnswer !== undefined && q.selectedAnswer !== ""
   ).length;
+  const unansweredCount = questions.length - answeredCount;
+  const flaggedCount = questions.filter((q) => q.isFlagged).length;
 
   return (
     <div className="mx-auto max-w-5xl space-y-5">
@@ -236,11 +269,7 @@ export default function QuizPlayPage() {
           )}
           <Button
             size="sm"
-            onClick={() => {
-              if (window.confirm(`Submit your assessment? (${answeredCount}/${questions.length} answered)`)) {
-                void handleSubmit(false);
-              }
-            }}
+            onClick={() => setShowSubmitModal(true)}
             disabled={submitting}
           >
             <Send className="h-3.5 w-3.5" />
@@ -489,9 +518,72 @@ export default function QuizPlayPage() {
                 <span className="h-2.5 w-2.5 rounded border border-border" /> Unanswered
               </span>
             </div>
+            <div className="border-t border-border pt-3 text-[11px] text-muted-foreground">
+              <p className="font-medium text-foreground">Keyboard Shortcuts</p>
+              <p className="mt-1">
+                <kbd className="rounded border border-border bg-muted px-1">←</kbd>{" "}
+                <kbd className="rounded border border-border bg-muted px-1">→</kbd> Navigate ·{" "}
+                <kbd className="rounded border border-border bg-muted px-1">A–D</kbd> /{" "}
+                <kbd className="rounded border border-border bg-muted px-1">1–4</kbd> Answer ·{" "}
+                <kbd className="rounded border border-border bg-muted px-1">F</kbd> Flag
+              </p>
+            </div>
           </CardContent>
         </Card>
       </div>
+
+      <Modal
+        open={showSubmitModal}
+        onClose={() => setShowSubmitModal(false)}
+        title="Submit Assessment?"
+        description="Once submitted, your answers are finalized and graded on the server."
+        size="sm"
+        footer={
+          <>
+            <Button variant="outline" size="sm" onClick={() => setShowSubmitModal(false)}>
+              Continue Working
+            </Button>
+            <Button
+              size="sm"
+              disabled={submitting}
+              onClick={() => {
+                setShowSubmitModal(false);
+                void handleSubmit(false);
+              }}
+            >
+              <Send className="h-3.5 w-3.5" />
+              {submitting ? "Submitting..." : "Submit Assessment"}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3 text-sm">
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="rounded-lg border border-border bg-muted/40 p-3">
+              <p className="text-lg font-bold text-success">{answeredCount}</p>
+              <p className="text-[11px] text-muted-foreground">Answered</p>
+            </div>
+            <div className="rounded-lg border border-border bg-muted/40 p-3">
+              <p className={cn("text-lg font-bold", unansweredCount > 0 ? "text-warning" : "text-foreground")}>
+                {unansweredCount}
+              </p>
+              <p className="text-[11px] text-muted-foreground">Unanswered</p>
+            </div>
+            <div className="rounded-lg border border-border bg-muted/40 p-3">
+              <p className="text-lg font-bold text-primary">{flaggedCount}</p>
+              <p className="text-[11px] text-muted-foreground">Flagged</p>
+            </div>
+          </div>
+          {unansweredCount > 0 ? (
+            <div className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-xs text-warning">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>
+                You still have {unansweredCount} unanswered question{unansweredCount === 1 ? "" : "s"}. You can return to review them or submit now.
+              </span>
+            </div>
+          ) : null}
+        </div>
+      </Modal>
     </div>
   );
 }

@@ -13,7 +13,7 @@ Statuses: `Not started` | `In progress` | `Implemented` | `Verified` | `Blocked`
 | P0 | Auth | HTTP-only DB Sessions, Revocation, Redis Distributed Rate Limiting, Password Recovery | Verified | Redis `INCR`/`PEXPIRE` with automatic in-memory fallback |
 | P0 | Auth | Server-side RBAC (`requireUserPage`, `requireAdminPage`, `requireApiAdmin`) & Last-Admin Protection | Verified | HTTP 403 enforced on `/api/admin/*` in live E2E test |
 | P0 | Admin | Admin Dashboard, User Management, Category Management | Verified | Real DB metrics, suspend/reactivate, session revocation, audit logged |
-| P0 | Admin | Independent Question Bank + Versioning + Inline Edit + Bulk JSON Import (Dry-Run) + CSV/XLSX/JSON Export | Verified | Zero external trivia APIs; formula-injection protection unit-tested |
+| P0 | Admin | Independent Question Bank + Pagination/Filters + Versioned Edit Modal + Bulk JSON Import (Dry-Run) + CSV/XLSX/JSON Export | Verified | Zero external trivia APIs; formula-injection protection unit-tested |
 | P0 | Admin | Official Quiz Management & Append-Only Audit Logs | Verified | Redacts passwords/secrets automatically |
 | P0 | Quiz Engine | Quiz Discovery (Official + Approved Community, Bookmarks) & Custom Quiz Builder (Presets & Live Pool Count) | Verified | Pool count >= 1,000 verified live |
 | P0 | Quiz Engine | Quiz Modes (Classic, Practice Immediate Feedback, Exam, Speed, Survival 3 Lives, Adaptive, Daily Challenge, Review Mistakes, Flashcard) | Verified | Server-enforced rules |

@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { Prisma, PublicationStatus, ReviewStatus } from "@prisma/client";
+import { Difficulty, Prisma, PublicationStatus, ReviewStatus } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { getClientMetadata, requireApiAdmin } from "@/lib/auth/session";
 import { recordAuditLog } from "@/lib/audit/logger";
@@ -26,11 +26,15 @@ export async function PATCH(
         where: { id },
         data: {
           ...(typeof body.questionText === "string" ? { questionText: body.questionText.trim() } : {}),
+          ...(body.difficulty && Object.values(Difficulty).includes(body.difficulty)
+            ? { difficulty: body.difficulty }
+            : {}),
           ...(body.options !== undefined ? { optionsJson: body.options as Prisma.InputJsonValue } : {}),
           ...(body.correctAnswer !== undefined
             ? { correctAnswerJson: body.correctAnswer as Prisma.InputJsonValue }
             : {}),
           ...(typeof body.explanation === "string" ? { explanation: body.explanation.trim() } : {}),
+          ...(typeof body.hint === "string" ? { hint: body.hint.trim() || null } : {}),
           ...(body.publicationStatus &&
           Object.values(PublicationStatus).includes(body.publicationStatus)
             ? {
